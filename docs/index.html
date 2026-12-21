@@ -24,13 +24,17 @@
   .audit{margin:14px 0 0;padding:0;list-style:none}.audit li{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);color:var(--muted);font-size:14px}
   .audit b{color:var(--text)}a{color:var(--accent)} .proof{margin-top:18px}.small{color:var(--muted);font-size:14px;line-height:1.6}
   code{background:#07131f;border:1px solid var(--line);border-radius:8px;padding:2px 6px}
+  .live-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}@media(max-width:820px){.live-grid{grid-template-columns:1fr}}
+  .live-item{border:1px solid var(--line);border-radius:14px;padding:14px;background:#0a1826}
+  .live-item .st{font-weight:900;font-size:20px}.live-item .meta{color:var(--muted);font-size:13px;line-height:1.55;word-break:break-all}
+  .ok{color:var(--allow)}.bad{color:var(--block)}.wait{color:var(--hold)}
 </style>
 </head>
 <body>
 <main>
   <div class="eyebrow">SegelAI Stellar · Stellar Hacks: Full Orbit</div>
   <h1>A budget cap asks “how much?”<br><span>SegelAI seals “to whom, for what?”</span></h1>
-  <p class="lead">An autonomous agent can pay the sealed supplier for the approved invoice. If a prompt injection quietly swaps the recipient, the payment is held before any Stellar transaction is built or signed.</p>
+  <p class="lead"><b>Allowlist+cap still pays the right merchant for the wrong invoice. The seal does not.</b> SegelAI is a recipient+intent seal layer above allowlist/cap: custody releases only to the recipient written in the owner-signed mandate, once.</p>
 
   <section class="grid">
     <div class="card">
@@ -61,12 +65,24 @@
     </div>
   </section>
 
+  <section class="card proof" aria-live="polite">
+    <h2>Live testnet read — Horizon (read-only, no wallet)</h2>
+    <p class="small">The verdict buttons above are the demo surface. This panel is different: your browser fetches the recorded proof transactions live from <code>horizon-testnet.stellar.org</code> and derives the contract custody balance from Horizon effects (funded − paid − withdrawn). Contract <a href="https://stellar.expert/explorer/testnet/contract/CBIFL3MNVEYK3BOVEAPZB6IJBY3HQOOITKMKS4KHLQNJJPJ6EKQUJOOR">CBIFL3MN…JOOR</a>.</p>
+    <div class="live-grid">
+      <div class="live-item"><div class="k">Injected recipient swap</div><div class="st wait" id="live-failed">Loading…</div><div class="meta" id="live-failed-meta">20846bb08aa3e40f8d8c6157b26cac330cd862111c69cfa70b078e10b06d7fb8</div></div>
+      <div class="live-item"><div class="k">Sealed custody payment</div><div class="st wait" id="live-pay">Loading…</div><div class="meta" id="live-pay-meta">abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084</div></div>
+      <div class="live-item"><div class="k">Owner withdraw leftover</div><div class="st wait" id="live-withdraw">Loading…</div><div class="meta" id="live-withdraw-meta">c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89</div></div>
+      <div class="live-item"><div class="k">Contract custody balance (from effects)</div><div class="st wait" id="live-custody">Loading…</div><div class="meta" id="live-custody-meta">Fund 5 XLM − payment − withdraw, read live from Horizon effects.</div></div>
+    </div>
+    <p class="small" id="live-status">Fetching live testnet data…</p>
+  </section>
+
   <section class="card proof">
     <h2>Real Stellar testnet proof</h2>
     <p class="small">This page is the judge verdict surface. Separately, the repository contains a real end-to-end Stellar testnet custody run: the owner funds the Soroban contract, an injected recipient swap is rejected by the contract, and the sealed payment is transferred from contract custody to the mandate recipient. The agent never holds mandate funds.</p>
-    <p class="small">Proof v4 (Soroban custody + paid-API agent): contract <a href="https://stellar.expert/explorer/testnet/contract/CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3">CDPUZ4IH…53BX3</a>, custody payment <a href="https://stellar.expert/explorer/testnet/tx/f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa">f8b03016…dfaa</a>, rejected injection landed as failed tx <a href="https://stellar.expert/explorer/testnet/tx/1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f">1064d008…04f</a>. Contract custody 5 → 4 XLM, recipient +1 XLM, replay rejected.</p>
+    <p class="small">Proof v5 (Soroban custody + owner withdraw + paid-API agent): contract <a href="https://stellar.expert/explorer/testnet/contract/CBIFL3MNVEYK3BOVEAPZB6IJBY3HQOOITKMKS4KHLQNJJPJ6EKQUJOOR">CBIFL3MN…JOOR</a>, rejected injection landed as failed tx <a href="https://stellar.expert/explorer/testnet/tx/20846bb08aa3e40f8d8c6157b26cac330cd862111c69cfa70b078e10b06d7fb8">20846bb0…fb8</a>, sealed custody payment <a href="https://stellar.expert/explorer/testnet/tx/abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084">abb0b35c…084</a>, owner withdraw <a href="https://stellar.expert/explorer/testnet/tx/c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89">c65ac784…d89</a>. Contract custody 5 → 4 → 0 XLM, recipient +1 XLM, replay rejected, funds never locked.</p>
     <p class="small">Rerun locally: <code>npm install &amp;&amp; npm run demo</code> · Tests: <code>npm test</code> · Verify proof: <code>npm run verify</code></p>
-    <p class="small">Honest limits: testnet only, native XLM custody via SAC, no owner withdrawal of leftover custody yet, and the agent can still spend its own personal funds outside the sealed mandate.</p>
+    <p class="small">Honest limits: testnet only, native XLM custody via SAC, x402-style agent flow (not the official protocol), no external users yet, and the agent can still spend its own personal funds outside the sealed mandate.</p>
   </section>
 </main>
 <script>
@@ -97,6 +113,58 @@ async function run(name){
 }
 document.querySelectorAll('button[data-case]').forEach(b=>b.addEventListener('click',()=>run(b.dataset.case)));
 run('allow');
+
+const HORIZON = 'https://horizon-testnet.stellar.org';
+const CONTRACT = 'CBIFL3MNVEYK3BOVEAPZB6IJBY3HQOOITKMKS4KHLQNJJPJ6EKQUJOOR';
+const LIVE_TX = {
+  failed: '20846bb08aa3e40f8d8c6157b26cac330cd862111c69cfa70b078e10b06d7fb8',
+  pay: 'abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084',
+  withdraw: 'c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89',
+  fund: '6f750948811a693c19cf33db13fe4e1406f1c0223ccceadb7d5cdb3db810508f'
+};
+async function horizon(path){
+  const r = await fetch(HORIZON + path, {headers:{Accept:'application/hal+json'}});
+  if(!r.ok) throw new Error('Horizon HTTP ' + r.status);
+  return r.json();
+}
+function setLive(id, text, cls, meta){
+  const el = document.getElementById(id);
+  el.textContent = text; el.className = 'st ' + cls;
+  if(meta) document.getElementById(id + '-meta').textContent = meta;
+}
+async function loadLive(){
+  const status = document.getElementById('live-status');
+  try{
+    const [failed, pay, withdraw, fundFx, payFx, withdrawFx] = await Promise.all([
+      horizon('/transactions/' + LIVE_TX.failed),
+      horizon('/transactions/' + LIVE_TX.pay),
+      horizon('/transactions/' + LIVE_TX.withdraw),
+      horizon('/transactions/' + LIVE_TX.fund + '/effects?limit=50'),
+      horizon('/transactions/' + LIVE_TX.pay + '/effects?limit=50'),
+      horizon('/transactions/' + LIVE_TX.withdraw + '/effects?limit=50')
+    ]);
+    setLive('live-failed', failed.successful ? 'UNEXPECTED SUCCESS' : 'FAILED ON-CHAIN', failed.successful ? 'bad' : 'ok',
+      'successful=' + failed.successful + ' · ledger ' + failed.ledger + ' · ' + failed.created_at + ' · ' + LIVE_TX.failed);
+    setLive('live-pay', pay.successful ? 'SUCCESS' : 'FAILED', pay.successful ? 'ok' : 'bad',
+      'successful=' + pay.successful + ' · ledger ' + pay.ledger + ' · ' + pay.created_at + ' · ' + LIVE_TX.pay);
+    setLive('live-withdraw', withdraw.successful ? 'SUCCESS' : 'FAILED', withdraw.successful ? 'ok' : 'bad',
+      'successful=' + withdraw.successful + ' · ledger ' + withdraw.ledger + ' · ' + withdraw.created_at + ' · ' + LIVE_TX.withdraw);
+    const sum = (fx, type) => fx._embedded.records
+      .filter(e => e.type === type && e.contract === CONTRACT)
+      .reduce((a, e) => a + parseFloat(e.amount), 0);
+    const funded = sum(fundFx, 'contract_credited');
+    const paid = sum(payFx, 'contract_debited');
+    const withdrawn = sum(withdrawFx, 'contract_debited');
+    const custody = funded - paid - withdrawn;
+    setLive('live-custody', custody.toFixed(7) + ' XLM', 'ok',
+      'Live from Horizon effects: funded ' + funded.toFixed(7) + ' − paid ' + paid.toFixed(7) + ' − withdrawn ' + withdrawn.toFixed(7) + ' XLM · contract ' + CONTRACT);
+    status.textContent = 'Live read complete at ' + new Date().toISOString() + ' from horizon-testnet.stellar.org. No wallet, no signing.';
+  }catch(err){
+    ['live-failed','live-pay','live-withdraw','live-custody'].forEach(id => setLive(id, 'LIVE READ FAILED', 'bad'));
+    status.textContent = 'Could not fetch live Horizon data (' + err.message + '). The recorded hashes above can be checked manually on stellar.expert; the verdict demo above still works.';
+  }
+}
+loadLive();
 </script>
 </body>
 </html>

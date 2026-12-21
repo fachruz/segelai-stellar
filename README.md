@@ -1,6 +1,17 @@
 # SegelAI Stellar
 
-**A budget cap asks “how much?” — and still pays a swapped recipient. SegelAI seals “to whom, for what?” in a Soroban custody contract: the injected payment fails on-chain, the sealed payment pays from custody, and the owner withdraws what is left.**
+**Allowlist+cap still pays the right merchant for the wrong invoice. The seal does not.**
+
+SegelAI is a recipient+intent seal layer **above** allowlist/cap, not a replacement for them: the owner signs agent, recipient, asset, ceiling, expiry, and invoice intent hash; Soroban custody releases funds only to the recipient written in that mandate, once.
+
+| Case | Cap only | Allowlist + cap | Policy vault / escrow | SegelAI seal layer |
+|---|---|---|---|---|
+| Recipient swapped to attacker, under cap | Pays | Stops if not allowlisted | Stops if policy pins recipient | **HOLD** — recipient differs from mandate |
+| **Right merchant, wrong invoice/intent, under cap** | Pays | **Pays** | May pay if release is not intent-bound | **HOLD** — intent hash differs |
+| Same approved intent replayed | Pays again | Pays again | Stops if escrow is consumed | **BLOCK** — intent is single-use |
+| Leftover funds after payment | n/a | n/a | Reclaim depends on design | Owner `withdraw`, destination forced to owner |
+
+Benchmark on our open self-made corpus: cap-only pays 40/40 recipient swaps, allowlist+cap pays 20/20 wrong-invoice payments, seal pays 0/40 and 0/20. Consistency proof, not an immunity claim.
 
 SegelAI Stellar is a recipient-change seal for autonomous agents that pay for APIs, data, or supplier invoices on Stellar. The owner signs a mandate once with a Stellar keypair — agent, recipient, asset, amount ceiling, expiry, and the hash of the approved invoice/task intent — registers it in a Soroban contract, and funds that contract with native XLM through its Stellar Asset Contract. The agent never holds mandate funds.
 
