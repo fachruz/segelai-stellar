@@ -8,10 +8,13 @@
   "scripts": {
     "demo": "node src/demo.js",
     "test": "node --test",
-    "testnet": "node scripts/testnet-proof.js"
+    "testnet": "node scripts/testnet-proof.js",
+    "benchmark": "node scripts/benchmark.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"
   },
-  "engines": { "node": ">=22.12.0" }
+  "engines": {
+    "node": ">=22.12.0"
+  }
 }

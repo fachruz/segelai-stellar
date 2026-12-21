@@ -19,7 +19,10 @@ Live judge demo: https://fachruz.github.io/segelai-stellar/
 npm install
 npm run demo
 npm test
+npm run benchmark
 ```
+
+The open injection benchmark checks 120 self-made cases (recipient swaps with injection text, mandate-field changes, legit payments, frozen payments) and reports verdict consistency; it is not an immunity claim.
 
 The demo needs no wallet and no network. It shows ALLOW, injected-recipient HOLD, ceiling HOLD, freeze BLOCK, and audit-chain verification.
 
