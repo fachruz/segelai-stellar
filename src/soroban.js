@@ -282,6 +282,18 @@ async function submitRejectedConsumeAndPay({ contractId, mandateId, payment, leg
   return { hash, status };
 }
 
+/** Owner withdraws leftover custody back to themselves (destination forced
+ * to the mandate owner in the contract; no caller-supplied destination). */
+async function withdrawCustodyOnChain({ contractId, mandateId, amount, ownerKeypair, rpcUrl }) {
+  return invokeContract({
+    contractId,
+    method: 'withdraw',
+    args: [str(mandateId), addr(ownerKeypair.publicKey()), i128(parseAmountToStroops(amount))],
+    sourceKeypair: ownerKeypair,
+    rpcUrl,
+  });
+}
+
 async function freezeMandateOnChain({ contractId, mandateId, ownerKeypair, frozen = true, rpcUrl }) {
   return invokeContract({
     contractId,
@@ -305,6 +317,7 @@ module.exports = {
   contractCustodyBalance,
   sacBalance,
   consumeAndPayOnChain,
+  withdrawCustodyOnChain,
   submitRejectedConsumeAndPay,
   freezeMandateOnChain,
   simulateCall,

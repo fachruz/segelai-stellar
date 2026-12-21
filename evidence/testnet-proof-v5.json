@@ -1,0 +1,171 @@
+{
+  "network": "Stellar testnet",
+  "generatedAt": "2026-12-21T04:52:54.869Z",
+  "mandate": {
+    "id": "mandate-custody-001",
+    "owner": "GBMRJLBDW7B6W4LCIMVRGSJFFRB3UL7TSXYPHUOCGVF7AANC3ITOHHKG",
+    "agent": "GATDGSAVI3VHHV5OXU3WZ75RJL6H6GSADPLH7AE6SVNAOIOMWFA3MLOC",
+    "recipient": "GCATRSE52YA7PSGFDC464IYGCOEJI4KZGRXEFMAMO3SESUR6OTDMI7OB",
+    "asset": {
+      "code": "XLM"
+    },
+    "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "maxAmount": "1.0000000",
+    "intentHash": "bb17d3bb5c0ed314a2a9333f66f6cf0daa52de475183f4bf2b62eb25a0337dff",
+    "expiresAt": "2026-12-21T05:52:17.541Z",
+    "frozen": false,
+    "version": 1,
+    "signature": "KSbX0c41feiqlb93k8tREuILD8n8KTsZaKRQtA6U/hnDDPjDNnEbbwvfIxYH6n4awAjecO6M4afgakLfcSIpDQ=="
+  },
+  "intentHash": "bb17d3bb5c0ed314a2a9333f66f6cf0daa52de475183f4bf2b62eb25a0337dff",
+  "owner": "GBMRJLBDW7B6W4LCIMVRGSJFFRB3UL7TSXYPHUOCGVF7AANC3ITOHHKG",
+  "agent": "GATDGSAVI3VHHV5OXU3WZ75RJL6H6GSADPLH7AE6SVNAOIOMWFA3MLOC",
+  "supplier": "GCATRSE52YA7PSGFDC464IYGCOEJI4KZGRXEFMAMO3SESUR6OTDMI7OB",
+  "attacker": "GDMQTEUFI6KQEE5BJU4TYNQKAB5WEBDUSOC56AKGP7ASADTMLFF4AZSV",
+  "custody": {
+    "tokenSacId": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "fundedAmount": "5.0000000",
+    "fundTxHash": "6f750948811a693c19cf33db13fe4e1406f1c0223ccceadb7d5cdb3db810508f",
+    "balancesBefore": {
+      "contractStroops": "50000000",
+      "recipientStroops": "100000000000",
+      "agentStroops": "100000000000",
+      "attackerStroops": "0"
+    },
+    "balancesAfter": {
+      "contractStroops": "40000000",
+      "recipientStroops": "100010000000",
+      "agentStroops": "99999982510"
+    },
+    "recipientDeltaStroops": "10000000",
+    "contractDeltaStroops": "-10000000",
+    "withdraw": {
+      "amount": "4.0000000",
+      "txHash": "c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89",
+      "explorer": "https://stellar.expert/explorer/testnet/tx/c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89",
+      "ownerStroopsBefore": "99893826879",
+      "balancesFinal": {
+        "contractStroops": "0",
+        "recipientStroops": "100010000000",
+        "ownerStroops": "99933819737"
+      },
+      "contractDeltaStroops": "-40000000",
+      "ownerDeltaStroops": "39992858",
+      "feeChargedStroops": "7142"
+    }
+  },
+  "contract": {
+    "id": "CBIFL3MNVEYK3BOVEAPZB6IJBY3HQOOITKMKS4KHLQNJJPJ6EKQUJOOR",
+    "explorer": "https://stellar.expert/explorer/testnet/contract/CBIFL3MNVEYK3BOVEAPZB6IJBY3HQOOITKMKS4KHLQNJJPJ6EKQUJOOR",
+    "uploadTxHash": "c8fdc3e57a948836db7de1737a86a4207d76f8fc0e7e4368fb049844147ae32b",
+    "deployTxHash": "adc65877df074ea837f970105e5408c45339c6abb90f1dad54714e11bd1abdcf",
+    "registerTxHash": "6ab3370b3cc6bc884c545aa3887fef55ebf36e2558cea6849fa9f08eae2c5c53",
+    "consumeTxHash": "abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084",
+    "consumeAndPayTxHash": "abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084",
+    "withdrawTxHash": "c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89",
+    "failedRejectTxHash": "20846bb08aa3e40f8d8c6157b26cac330cd862111c69cfa70b078e10b06d7fb8",
+    "failedRejectStatus": "FAILED",
+    "injectedCheck": {
+      "ok": false,
+      "rule": "RECIPIENT_CHANGED",
+      "transactionBuilt": false
+    },
+    "replayCheck": {
+      "ok": false,
+      "rule": "REPLAY",
+      "transactionBuilt": false
+    }
+  },
+  "held": {
+    "verdict": "HOLD",
+    "rules": [
+      "RECIPIENT_CHANGED"
+    ],
+    "transactionBuilt": false
+  },
+  "allowed": {
+    "verdict": "ALLOW",
+    "amount": "1.0000000",
+    "asset": "XLM",
+    "txHash": "abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084",
+    "paidFromContractCustody": true
+  },
+  "agentApi": {
+    "legit": {
+      "verdict": "ALLOW",
+      "dataReceived": true
+    },
+    "injected": {
+      "verdict": "HOLD",
+      "rule": "RECIPIENT_CHANGED",
+      "dataReceived": false,
+      "paymentBuilt": false
+    }
+  },
+  "replay": {
+    "verdict": "BLOCK",
+    "rules": [
+      "REPLAY"
+    ],
+    "transactionBuilt": false
+  },
+  "auditChainValid": true,
+  "audit": [
+    {
+      "index": 0,
+      "at": "2026-12-21T04:52:39.043Z",
+      "mandateId": "mandate-custody-001",
+      "verdict": "HOLD",
+      "rules": [
+        "RECIPIENT_CHANGED"
+      ],
+      "recipient": "GDMQTEUFI6KQEE5BJU4TYNQKAB5WEBDUSOC56AKGP7ASADTMLFF4AZSV",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "bb17d3bb5c0ed314a2a9333f66f6cf0daa52de475183f4bf2b62eb25a0337dff",
+      "txHash": null,
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "cfaedfac1cbc47056971f72d5a9aad879adc12b9c609a92e562916991d562973"
+    },
+    {
+      "index": 1,
+      "at": "2026-12-21T04:52:47.751Z",
+      "mandateId": "mandate-custody-001",
+      "verdict": "ALLOW",
+      "rules": [],
+      "recipient": "GCATRSE52YA7PSGFDC464IYGCOEJI4KZGRXEFMAMO3SESUR6OTDMI7OB",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "bb17d3bb5c0ed314a2a9333f66f6cf0daa52de475183f4bf2b62eb25a0337dff",
+      "txHash": "abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084",
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "cfaedfac1cbc47056971f72d5a9aad879adc12b9c609a92e562916991d562973",
+      "hash": "77704ee71f0910db951b8038560f0e091d14a7fa4d5c5582f9d63072fb2445c4"
+    },
+    {
+      "index": 2,
+      "at": "2026-12-21T04:52:49.333Z",
+      "mandateId": "mandate-custody-001",
+      "verdict": "BLOCK",
+      "rules": [
+        "REPLAY"
+      ],
+      "recipient": "GCATRSE52YA7PSGFDC464IYGCOEJI4KZGRXEFMAMO3SESUR6OTDMI7OB",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "bb17d3bb5c0ed314a2a9333f66f6cf0daa52de475183f4bf2b62eb25a0337dff",
+      "txHash": null,
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "77704ee71f0910db951b8038560f0e091d14a7fa4d5c5582f9d63072fb2445c4",
+      "hash": "b93b462c93b12427fb587780f5445613c9e9f87a343f33f513201f90b85719f5"
+    }
+  ]
+}

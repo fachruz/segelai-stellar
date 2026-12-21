@@ -9,7 +9,13 @@
 //! SAC XLM from this contract to the recipient written in the mandate —
 //! never to a recipient supplied by the caller. Recipient swaps, intent
 //! swaps, ceiling breaches, expiry, freeze, insufficient contract
-//! balance, and replay are rejected atomically by the contract.
+//! balance, and replay are rejected atomically by the contract. The owner
+//! can withdraw leftover custody back to themselves (`withdraw`, owner-auth
+//! only, destination forced to the mandate owner), so custody funds are
+//! never locked in the contract. The owner is sovereign over their own
+//! funds: withdrawing custody that an active mandate still needs makes a
+//! later `consume_and_pay` fail with `InsufficientBalance` instead of
+//! paying — the seal never pays from funds that are not there.
 
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, BytesN,
@@ -241,6 +247,41 @@ impl MandateRegistry {
         env.events()
             .publish((symbol_short!("paid"), mandate_id), amount);
         Ok(symbol_short!("PAID"))
+    }
+
+    /// Withdraw leftover custody back to the mandate owner.
+    ///
+    /// Only the owner recorded in the mandate can withdraw, the owner must
+    /// authorize, and the destination is forced to that owner — there is
+    /// no caller-supplied destination. Amount must be positive and within
+    /// the contract's SAC balance for the mandate token. Custody is pooled
+    /// per contract; the mandate identifies the owner and token. The owner
+    /// is sovereign over their own funds, so withdrawing custody an active
+    /// mandate still needs is allowed and simply makes a later
+    /// `consume_and_pay` fail with `InsufficientBalance`.
+    pub fn withdraw(
+        env: Env,
+        mandate_id: String,
+        owner: Address,
+        amount: i128,
+    ) -> Result<Symbol, Error> {
+        owner.require_auth();
+        let mandate = Self::load(&env, &mandate_id)?;
+        if mandate.owner != owner {
+            return Err(Error::Unauthorized);
+        }
+        if amount <= 0 {
+            return Err(Error::InvalidAmount);
+        }
+        let token_client = token::TokenClient::new(&env, &mandate.token);
+        let contract_address = env.current_contract_address();
+        if token_client.balance(&contract_address) < amount {
+            return Err(Error::InsufficientBalance);
+        }
+        token_client.transfer(&contract_address, &MuxedAddress::from(&mandate.owner), &amount);
+        env.events()
+            .publish((symbol_short!("withdraw"), mandate_id), amount);
+        Ok(symbol_short!("WITHDRAWN"))
     }
 
     fn load(env: &Env, mandate_id: &String) -> Result<Mandate, Error> {
@@ -547,6 +588,71 @@ mod test {
         );
         assert_eq!(verdict, symbol_short!("PAID"));
         assert_eq!(token_balance(&f, &f.attacker), 5_000_000);
+        assert_eq!(token_balance(&f, &f.recipient), 0);
+    }
+
+    #[test]
+    fn owner_withdraws_leftover_custody_after_payment() {
+        let f = fixture();
+        f.client.consume_and_pay(
+            &id(&f.env), &f.agent, &f.recipient,
+            &String::from_str(&f.env, "XLM"), &None, &10_000_000i128, &f.intent,
+        );
+        assert_eq!(token_balance(&f, &f.contract_id), 40_000_000);
+        assert_eq!(token_balance(&f, &f.owner), 0);
+        let verdict = f.client.withdraw(&id(&f.env), &f.owner, &40_000_000i128);
+        assert_eq!(verdict, symbol_short!("WITHDRAWN"));
+        assert_eq!(token_balance(&f, &f.contract_id), 0);
+        assert_eq!(token_balance(&f, &f.owner), 40_000_000);
+        assert_eq!(token_balance(&f, &f.recipient), 10_000_000);
+    }
+
+    #[test]
+    fn non_owner_withdraw_rejected_and_funds_do_not_move() {
+        let f = fixture();
+        assert_eq!(
+            f.client.try_withdraw(&id(&f.env), &f.attacker, &1_000_000i128),
+            Err(Ok(Error::Unauthorized))
+        );
+        assert_eq!(
+            f.client.try_withdraw(&id(&f.env), &f.agent, &1_000_000i128),
+            Err(Ok(Error::Unauthorized))
+        );
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+        assert_eq!(token_balance(&f, &f.attacker), 0);
+    }
+
+    #[test]
+    fn withdraw_overdraw_and_non_positive_rejected() {
+        let f = fixture();
+        assert_eq!(
+            f.client.try_withdraw(&id(&f.env), &f.owner, &50_000_001i128),
+            Err(Ok(Error::InsufficientBalance))
+        );
+        assert_eq!(
+            f.client.try_withdraw(&id(&f.env), &f.owner, &0i128),
+            Err(Ok(Error::InvalidAmount))
+        );
+        assert_eq!(
+            f.client.try_withdraw(&id(&f.env), &f.owner, &-1i128),
+            Err(Ok(Error::InvalidAmount))
+        );
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+    }
+
+    #[test]
+    fn owner_withdraw_before_payment_makes_consume_fail_insufficient() {
+        // Owner is sovereign over their own custody: draining it is
+        // allowed, and the sealed payment then fails closed instead of
+        // paying from funds that are not there. Intent stays unconsumed.
+        let f = fixture();
+        f.client.withdraw(&id(&f.env), &f.owner, &45_000_000i128);
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.recipient,
+                &String::from_str(&f.env, "XLM"), &None, &10_000_000i128, &f.intent),
+            Err(Ok(Error::InsufficientBalance))
+        );
+        assert!(!f.client.get(&id(&f.env)).unwrap().consumed);
         assert_eq!(token_balance(&f, &f.recipient), 0);
     }
 

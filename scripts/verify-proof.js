@@ -3,7 +3,8 @@
 /**
  * One-command proof verification: npm run verify
  *
- * Checks proof v4 (Soroban custody + paid-API agent), v3, v2, and v1
+ * Checks proof v5 (Soroban custody + owner withdraw + paid-API agent),
+ * v4, v3, v2, and v1
  * when present:
  *  - audit hash-chain recomputes and is valid
  *  - owner mandate signature verifies (v2; v1 is labelled unsigned)
@@ -61,6 +62,24 @@ async function verifyFile(file) {
         recipient: evidence.supplier, amount: evidence.allowed.amount,
       }, { contractId: evidence.contract.id }),
     ]);
+    if (c.withdraw) {
+      const w = c.withdraw;
+      checks.push(['owner withdrew exactly 4 XLM leftover custody', w.amount === '4.0000000']);
+      checks.push(['contract custody emptied by withdraw', w.balancesFinal.contractStroops === '0'
+        && w.contractDeltaStroops === '-40000000']);
+      checks.push(['owner balance rose by withdraw minus tx fee',
+        BigInt(w.ownerDeltaStroops) === 40000000n - BigInt(w.feeChargedStroops)]);
+      const wRes = await fetch(`${HORIZON}/transactions/${w.txHash}`);
+      let wOk = false;
+      if (wRes.ok) wOk = (await wRes.json()).successful === true;
+      checks.push(['withdraw tx exists and successful on Horizon testnet', wRes.ok && wOk]);
+      checks.push([
+        'withdraw transfer contract -> owner on Horizon',
+        await verifyCustodyPayment(w.txHash, {
+          recipient: evidence.owner, amount: w.amount,
+        }, { contractId: evidence.contract.id }),
+      ]);
+    }
     if (evidence.contract.failedRejectTxHash) {
       const failRes = await fetch(`${HORIZON}/transactions/${evidence.contract.failedRejectTxHash}`);
       let failed = false;
@@ -115,7 +134,7 @@ async function verifyFile(file) {
 
 async function main() {
   const dir = path.join(__dirname, '..', 'evidence');
-  const files = ['testnet-proof-v4.json', 'testnet-proof-v3.json', 'testnet-proof.json', 'testnet-proof-v1.json']
+  const files = ['testnet-proof-v5.json', 'testnet-proof-v4.json', 'testnet-proof-v3.json', 'testnet-proof.json', 'testnet-proof-v1.json']
     .map((name) => path.join(dir, name))
     .filter((file) => fs.existsSync(file));
   if (!files.length) throw new Error('No evidence files found.');

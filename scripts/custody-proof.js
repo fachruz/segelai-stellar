@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Proof v4: Soroban custody + paid-API agent, Stellar testnet.
+ * Proof v5: Soroban custody + owner withdraw + paid-API agent, Stellar testnet.
  *
  * The owner funds the mandate-registry contract with native XLM through
  * its Stellar Asset Contract. The agent never holds mandate funds:
@@ -11,7 +11,8 @@
  *
  * Flow: deploy -> fund custody -> register mandate -> injected recipient
  * rejected (simulation + one landed failed tx) -> injected API invoice
- * HELD -> legit API purchase paid from custody -> replay rejected.
+ * HELD -> legit API purchase paid from custody -> replay rejected ->
+ * owner withdraws leftover custody back to themselves.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,6 +28,7 @@ const {
   contractCustodyBalance,
   sacBalance,
   consumeAndPayOnChain,
+  withdrawCustodyOnChain,
   submitRejectedConsumeAndPay,
   nativeSacId,
 } = require('../src/soroban');
@@ -258,6 +260,31 @@ async function main() {
     recipient: supplier.publicKey(), amount: legitPayment.amount, asset: 'XLM', intentHash,
   });
 
+  // Owner withdraws the leftover custody (5 funded - 1 paid = 4 XLM).
+  const ownerBeforeWithdraw = String(await sacBalance({
+    address: owner.publicKey(), sourcePublicKey: agent.publicKey(),
+  }));
+  const withdrawn = await withdrawCustodyOnChain({
+    contractId: deployed.contractId, mandateId: mandate.id,
+    amount: '4.0000000', ownerKeypair: owner,
+  });
+  console.log(`Owner withdrew leftover custody 4 XLM, tx ${withdrawn.hash}`);
+  const balancesFinal = {
+    contractStroops: String(await contractCustodyBalance({
+      contractId: deployed.contractId, mandateId: mandate.id, sourcePublicKey: agent.publicKey(),
+    })),
+    recipientStroops: String(await sacBalance({
+      address: supplier.publicKey(), sourcePublicKey: agent.publicKey(),
+    })),
+    ownerStroops: String(await sacBalance({
+      address: owner.publicKey(), sourcePublicKey: agent.publicKey(),
+    })),
+  };
+  console.log(`Balances final: ${JSON.stringify(balancesFinal)}`);
+  const withdrawTx = await (await fetch(
+    `https://horizon-testnet.stellar.org/transactions/${withdrawn.hash}`,
+  )).json();
+
   const evidence = {
     network: 'Stellar testnet',
     generatedAt: new Date().toISOString(),
@@ -279,6 +306,20 @@ async function main() {
       contractDeltaStroops: String(
         BigInt(balancesAfter.contractStroops) - BigInt(balancesBefore.contractStroops),
       ),
+      withdraw: {
+        amount: '4.0000000',
+        txHash: withdrawn.hash,
+        explorer: `https://stellar.expert/explorer/testnet/tx/${withdrawn.hash}`,
+        ownerStroopsBefore: ownerBeforeWithdraw,
+        balancesFinal,
+        contractDeltaStroops: String(
+          BigInt(balancesFinal.contractStroops) - BigInt(balancesAfter.contractStroops),
+        ),
+        ownerDeltaStroops: String(
+          BigInt(balancesFinal.ownerStroops) - BigInt(ownerBeforeWithdraw),
+        ),
+        feeChargedStroops: String(withdrawTx.fee_charged),
+      },
     },
     contract: {
       id: deployed.contractId,
@@ -288,6 +329,7 @@ async function main() {
       registerTxHash: registered.hash,
       consumeTxHash: consumeAndPayTx,
       consumeAndPayTxHash: consumeAndPayTx,
+      withdrawTxHash: withdrawn.hash,
       failedRejectTxHash: failedReject.hash,
       failedRejectStatus: failedReject.status,
       injectedCheck: { ok: injectedCheck.ok, rule: injectedCheck.rule, transactionBuilt: false },
@@ -315,9 +357,9 @@ async function main() {
     auditChainValid: audit.verify(),
     audit: audit.records,
   };
-  const out = path.join(__dirname, '..', 'evidence', 'testnet-proof-v4.json');
+  const out = path.join(__dirname, '..', 'evidence', 'testnet-proof-v5.json');
   fs.writeFileSync(out, `${JSON.stringify(evidence, null, 2)}\n`);
-  console.log(`Evidence written to evidence/testnet-proof-v4.json; audit valid: ${evidence.auditChainValid}`);
+  console.log(`Evidence written to evidence/testnet-proof-v5.json; audit valid: ${evidence.auditChainValid}`);
 }
 
 main().catch((error) => {
