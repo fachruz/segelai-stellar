@@ -1,0 +1,56 @@
+{
+  "network": "Stellar testnet",
+  "generatedAt": "2026-12-21T03:01:02.212Z",
+  "payer": "GDM6LHBDKBDXO42HHYGSF3EULP2TEQYVZSRQDDLJH3LY2VPV5QQ35RZQ",
+  "supplier": "GAWKT7ZAT43QOH2GTSCILU4FPOJSA5NSZQ4AN6NT4RZQVB222MB4JBMS",
+  "attacker": "GAP3E4RDGCKWJ6OV27JYDDZIMW22TPB2LSZNJFGDUEH7475KPN56VA6S",
+  "intentHash": "51812924220b46005dfe5d4694b107262f437b4dc49cb2f9a58277649c64ef38",
+  "held": {
+    "verdict": "HOLD",
+    "rules": [
+      "RECIPIENT_CHANGED"
+    ],
+    "transactionBuilt": false
+  },
+  "allowed": {
+    "verdict": "ALLOW",
+    "amount": "1.0000000",
+    "asset": "XLM",
+    "txHash": "e64e358080fa927c8508b7b68995219cea543f49743e281246daf99fabaaa078",
+    "ledger": 6359681,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/e64e358080fa927c8508b7b68995219cea543f49743e281246daf99fabaaa078"
+  },
+  "auditChainValid": true,
+  "audit": [
+    {
+      "index": 0,
+      "at": "2026-12-21T03:00:56.481Z",
+      "mandateId": "mandate-testnet-001",
+      "verdict": "HOLD",
+      "rules": [
+        "RECIPIENT_CHANGED"
+      ],
+      "recipient": "GAP3E4RDGCKWJ6OV27JYDDZIMW22TPB2LSZNJFGDUEH7475KPN56VA6S",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "51812924220b46005dfe5d4694b107262f437b4dc49cb2f9a58277649c64ef38",
+      "txHash": null,
+      "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "9858bebdefacf200433e8e2bc2e61fac7da2ed6eb9bc4ee1b91933716f201c1d"
+    },
+    {
+      "index": 1,
+      "at": "2026-12-21T03:01:02.211Z",
+      "mandateId": "mandate-testnet-001",
+      "verdict": "ALLOW",
+      "rules": [],
+      "recipient": "GAWKT7ZAT43QOH2GTSCILU4FPOJSA5NSZQ4AN6NT4RZQVB222MB4JBMS",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "51812924220b46005dfe5d4694b107262f437b4dc49cb2f9a58277649c64ef38",
+      "txHash": "e64e358080fa927c8508b7b68995219cea543f49743e281246daf99fabaaa078",
+      "previousHash": "9858bebdefacf200433e8e2bc2e61fac7da2ed6eb9bc4ee1b91933716f201c1d",
+      "hash": "1a2eaadaf1731267bd1891f18f1e39471bfea10fafb269ca09c46dedb09c0588"
+    }
+  ]
+}
