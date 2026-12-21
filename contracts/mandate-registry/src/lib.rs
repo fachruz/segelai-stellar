@@ -1,17 +1,19 @@
 #![no_std]
 
-//! SegelAI mandate registry on Soroban.
+//! SegelAI custody mandate registry on Soroban.
 //!
-//! The owner seals a payment mandate on-chain: agent, recipient, asset,
-//! amount ceiling, intent hash, expiry, and version. A payment intent can
-//! be consumed exactly once, and only when every structured field matches
-//! the sealed mandate. Recipient swaps, intent swaps, ceiling breaches,
-//! expiry, freeze, and replay are rejected by the contract itself, before
-//! any payment transaction is built by the off-chain adapter.
+//! The owner seals a payment mandate on-chain and funds this contract
+//! with native XLM through its Stellar Asset Contract. The agent never
+//! holds the mandate funds: `consume_and_pay` validates every structured
+//! field against the sealed mandate, marks the intent used, and transfers
+//! SAC XLM from this contract to the recipient written in the mandate —
+//! never to a recipient supplied by the caller. Recipient swaps, intent
+//! swaps, ceiling breaches, expiry, freeze, insufficient contract
+//! balance, and replay are rejected atomically by the contract.
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, symbol_short, Address, BytesN, Env,
-    String, Symbol,
+    contract, contracterror, contractimpl, contracttype, symbol_short, token, Address, BytesN,
+    Env, MuxedAddress, String, Symbol,
 };
 
 #[derive(Clone)]
@@ -22,6 +24,7 @@ pub struct Mandate {
     pub recipient: Address,
     pub asset_code: String,
     pub asset_issuer: Option<Address>,
+    pub token: Address,
     pub max_amount: i128,
     pub intent_hash: BytesN<32>,
     pub expires_at: u64,
@@ -52,6 +55,7 @@ pub enum Error {
     Unauthorized = 10,
     VersionNotHigher = 11,
     InvalidAmount = 12,
+    InsufficientBalance = 13,
 }
 
 #[contract]
@@ -71,6 +75,7 @@ impl MandateRegistry {
         recipient: Address,
         asset_code: String,
         asset_issuer: Option<Address>,
+        token: Address,
         max_amount: i128,
         intent_hash: BytesN<32>,
         expires_at: u64,
@@ -95,6 +100,7 @@ impl MandateRegistry {
             recipient,
             asset_code,
             asset_issuer,
+            token,
             max_amount,
             intent_hash,
             expires_at,
@@ -191,6 +197,52 @@ impl MandateRegistry {
         Ok(symbol_short!("ALLOW"))
     }
 
+    /// Contract SAC balance available for custody payments.
+    pub fn balance(env: Env, mandate_id: String) -> Result<i128, Error> {
+        let mandate = Self::load(&env, &mandate_id)?;
+        Ok(token::TokenClient::new(&env, &mandate.token)
+            .balance(&env.current_contract_address()))
+    }
+
+    /// Validate, consume once, and pay from contract custody.
+    ///
+    /// Funds move from this contract to `mandate.recipient` — the caller
+    /// supplied recipient is only checked against the mandate, never used
+    /// as the transfer destination. Insufficient balance is checked before
+    /// consumption, and any transfer failure rolls the whole invocation
+    /// back, so the intent is not consumed unless payment lands.
+    #[allow(clippy::too_many_arguments)]
+    pub fn consume_and_pay(
+        env: Env,
+        mandate_id: String,
+        agent: Address,
+        recipient: Address,
+        asset_code: String,
+        asset_issuer: Option<Address>,
+        amount: i128,
+        intent_hash: BytesN<32>,
+    ) -> Result<Symbol, Error> {
+        agent.require_auth();
+        let key = DataKey::Mandate(mandate_id.clone());
+        let mut mandate = Self::load(&env, &mandate_id)?;
+        Self::validate(&env, &mandate, &agent, &recipient, &asset_code, &asset_issuer, amount, &intent_hash)?;
+        // Custody path is native XLM via its Stellar Asset Contract.
+        if asset_issuer.is_some() {
+            return Err(Error::AssetMismatch);
+        }
+        let token_client = token::TokenClient::new(&env, &mandate.token);
+        let contract_address = env.current_contract_address();
+        if token_client.balance(&contract_address) < amount {
+            return Err(Error::InsufficientBalance);
+        }
+        mandate.consumed = true;
+        env.storage().persistent().set(&key, &mandate);
+        token_client.transfer(&contract_address, &MuxedAddress::from(&mandate.recipient), &amount);
+        env.events()
+            .publish((symbol_short!("paid"), mandate_id), amount);
+        Ok(symbol_short!("PAID"))
+    }
+
     fn load(env: &Env, mandate_id: &String) -> Result<Mandate, Error> {
         env.storage()
             .persistent()
@@ -253,6 +305,8 @@ mod test {
         recipient: Address,
         attacker: Address,
         intent: BytesN<32>,
+        token: Address,
+        contract_id: Address,
     }
 
     fn fixture() -> Fixture {
@@ -266,6 +320,10 @@ mod test {
         let recipient = Address::generate(&env);
         let attacker = Address::generate(&env);
         let intent = BytesN::from_array(&env, &[7u8; 32]);
+        let sac = env.register_stellar_asset_contract_v2(owner.clone());
+        let token = sac.address();
+        // Owner funds contract custody with 5 XLM of test SAC.
+        token::StellarAssetClient::new(&env, &token).mint(&contract_id, &50_000_000i128);
         client.register(
             &String::from_str(&env, "mandate-1"),
             &owner,
@@ -273,12 +331,13 @@ mod test {
             &recipient,
             &String::from_str(&env, "XLM"),
             &None,
+            &token,
             &10_000_000i128,
             &intent,
             &2_000u64,
             &1u32,
         );
-        Fixture { env, client, owner, agent, recipient, attacker, intent }
+        Fixture { env, client, owner, agent, recipient, attacker, intent, token, contract_id }
     }
 
     fn id(env: &Env) -> String {
@@ -371,22 +430,124 @@ mod test {
         // Same version rejected.
         assert_eq!(
             f.client.try_register(&id(&f.env), &f.owner, &f.agent, &f.attacker,
-                &String::from_str(&f.env, "XLM"), &None, &1i128, &f.intent, &3_000u64, &1u32),
+                &String::from_str(&f.env, "XLM"), &None, &f.token, &1i128, &f.intent, &3_000u64, &1u32),
             Err(Ok(Error::VersionNotHigher))
         );
         // Different owner rejected even with higher version.
         assert_eq!(
             f.client.try_register(&id(&f.env), &f.attacker, &f.agent, &f.attacker,
-                &String::from_str(&f.env, "XLM"), &None, &1i128, &f.intent, &3_000u64, &2u32),
+                &String::from_str(&f.env, "XLM"), &None, &f.token, &1i128, &f.intent, &3_000u64, &2u32),
             Err(Ok(Error::Unauthorized))
         );
         // Owner approves version 2 to the new recipient (approve HOLD path).
         f.client.register(&id(&f.env), &f.owner, &f.agent, &f.attacker,
-            &String::from_str(&f.env, "XLM"), &None, &1i128, &f.intent, &3_000u64, &2u32);
+            &String::from_str(&f.env, "XLM"), &None, &f.token, &1i128, &f.intent, &3_000u64, &2u32);
         let stored = f.client.get(&id(&f.env)).unwrap();
         assert_eq!(stored.version, 2);
         assert_eq!(stored.recipient, f.attacker);
         assert!(!stored.consumed);
+    }
+
+
+    fn token_balance(f: &Fixture, who: &Address) -> i128 {
+        token::TokenClient::new(&f.env, &f.token).balance(who)
+    }
+
+    #[test]
+    fn consume_and_pay_moves_custody_to_mandate_recipient() {
+        let f = fixture();
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+        assert_eq!(token_balance(&f, &f.recipient), 0);
+        let verdict = f.client.consume_and_pay(
+            &id(&f.env), &f.agent, &f.recipient,
+            &String::from_str(&f.env, "XLM"), &None, &10_000_000i128, &f.intent,
+        );
+        assert_eq!(verdict, symbol_short!("PAID"));
+        assert_eq!(token_balance(&f, &f.recipient), 10_000_000);
+        assert_eq!(token_balance(&f, &f.contract_id), 40_000_000);
+        assert_eq!(token_balance(&f, &f.agent), 0);
+        // Replay rejected, no second movement.
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.recipient,
+                &String::from_str(&f.env, "XLM"), &None, &10_000_000i128, &f.intent),
+            Err(Ok(Error::Replay))
+        );
+        assert_eq!(token_balance(&f, &f.recipient), 10_000_000);
+    }
+
+    #[test]
+    fn custody_recipient_swap_rejected_and_funds_do_not_move() {
+        let f = fixture();
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.attacker,
+                &String::from_str(&f.env, "XLM"), &None, &1_000_000i128, &f.intent),
+            Err(Ok(Error::RecipientMismatch))
+        );
+        assert_eq!(token_balance(&f, &f.attacker), 0);
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+        assert!(!f.client.get(&id(&f.env)).unwrap().consumed);
+    }
+
+    #[test]
+    fn custody_freeze_expiry_intent_mismatch_rejected() {
+        let f = fixture();
+        let wrong_intent = BytesN::from_array(&f.env, &[9u8; 32]);
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.recipient,
+                &String::from_str(&f.env, "XLM"), &None, &1i128, &wrong_intent),
+            Err(Ok(Error::IntentMismatch))
+        );
+        f.client.freeze(&id(&f.env), &f.owner);
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.recipient,
+                &String::from_str(&f.env, "XLM"), &None, &1i128, &f.intent),
+            Err(Ok(Error::Frozen))
+        );
+        f.client.unfreeze(&id(&f.env), &f.owner);
+        f.env.ledger().set_timestamp(2_001);
+        assert_eq!(
+            f.client.try_consume_and_pay(&id(&f.env), &f.agent, &f.recipient,
+                &String::from_str(&f.env, "XLM"), &None, &1i128, &f.intent),
+            Err(Ok(Error::Expired))
+        );
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+    }
+
+    #[test]
+    fn custody_insufficient_balance_rejected_without_consuming() {
+        let f = fixture();
+        // Drain custody below the mandate amount via a second mandate is
+        // complex; instead register a fresh mandate above the balance.
+        let big_intent = BytesN::from_array(&f.env, &[8u8; 32]);
+        f.client.register(
+            &String::from_str(&f.env, "mandate-big"), &f.owner, &f.agent, &f.recipient,
+            &String::from_str(&f.env, "XLM"), &None, &f.token, &60_000_000i128,
+            &big_intent, &2_000u64, &1u32,
+        );
+        assert_eq!(
+            f.client.try_consume_and_pay(&String::from_str(&f.env, "mandate-big"),
+                &f.agent, &f.recipient, &String::from_str(&f.env, "XLM"), &None,
+                &60_000_000i128, &big_intent),
+            Err(Ok(Error::InsufficientBalance))
+        );
+        assert!(!f.client.get(&String::from_str(&f.env, "mandate-big")).unwrap().consumed);
+        assert_eq!(token_balance(&f, &f.contract_id), 50_000_000);
+    }
+
+    #[test]
+    fn approve_new_version_then_custody_pay() {
+        let f = fixture();
+        // Owner approves the held payment by sealing v2 to the new recipient.
+        f.client.register(&id(&f.env), &f.owner, &f.agent, &f.attacker,
+            &String::from_str(&f.env, "XLM"), &None, &f.token, &5_000_000i128,
+            &f.intent, &3_000u64, &2u32);
+        let verdict = f.client.consume_and_pay(
+            &id(&f.env), &f.agent, &f.attacker,
+            &String::from_str(&f.env, "XLM"), &None, &5_000_000i128, &f.intent,
+        );
+        assert_eq!(verdict, symbol_short!("PAID"));
+        assert_eq!(token_balance(&f, &f.attacker), 5_000_000);
+        assert_eq!(token_balance(&f, &f.recipient), 0);
     }
 
     #[test]

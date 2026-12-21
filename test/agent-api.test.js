@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createPaidApiServer, listen, agentBuyData } = require('../src/agent-api');
+const { createPaidApiServer, listen, agentBuyData, verifyCustodyPayment } = require('../src/agent-api');
 
 const supplier = 'G' + 'A'.repeat(55);
 const attacker = 'G' + 'B'.repeat(55);
@@ -73,4 +73,20 @@ test('unpaid request gets HTTP 402 invoice', async () => {
     assert.equal(body.invoice.recipient, supplier);
     assert.equal(body.invoice.intentHash, invoice.intentHash);
   });
+});
+
+test('custody payment verification requires contract debit and recipient credit', async () => {
+  const contractId = 'C' + 'D'.repeat(55);
+  const fetchImpl = async (url) => ({
+    ok: true,
+    json: async () => (url.includes('/effects')
+      ? { _embedded: { records: [
+        { type: 'contract_debited', account: agent, contract: contractId, asset_type: 'native', amount: '1.0000000' },
+        { type: 'account_credited', account: supplier, asset_type: 'native', amount: '1.0000000' },
+      ] } }
+      : { successful: true }),
+  });
+  assert.equal(await verifyCustodyPayment('tx1', invoice, { contractId, fetchImpl }), true);
+  assert.equal(await verifyCustodyPayment('tx1', { ...invoice, recipient: attacker }, { contractId, fetchImpl }), false);
+  assert.equal(await verifyCustodyPayment('tx1', invoice, { contractId: 'C' + 'E'.repeat(55), fetchImpl }), false);
 });

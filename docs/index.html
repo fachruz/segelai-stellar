@@ -63,11 +63,10 @@
 
   <section class="card proof">
     <h2>Real Stellar testnet proof</h2>
-    <p class="small">This page is the judge verdict surface. Separately, the repository contains a real end-to-end Stellar testnet run: injected recipient change held with no transaction built, then the sealed 1 XLM payment landed.</p>
-    <p><a href="https://stellar.expert/explorer/testnet/tx/e64e358080fa927c8508b7b68995219cea543f49743e281246daf99fabaaa078">View testnet transaction e64e3580…aaa078</a></p>
-    <p class="small">Proof v3 (Soroban registry + paid-API agent): contract <a href="https://stellar.expert/explorer/testnet/contract/CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ">CB27WBIW…6MMJ</a>, agent payment <a href="https://stellar.expert/explorer/testnet/tx/455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c">455211b5…8bc4c</a>. Injected recipient and replay are rejected by the contract itself.</p>
-    <p class="small">Rerun locally: <code>npm install &amp;&amp; npm run demo</code> · Tests: <code>npm test</code> · Live proof: <code>npm run testnet</code></p>
-    <p class="small">Honest limits: testnet only, local file mandate registry (not Soroban yet), minimal approve-HOLD flow, and the seal enforces only when this adapter is the agent account's sole signing path.</p>
+    <p class="small">This page is the judge verdict surface. Separately, the repository contains a real end-to-end Stellar testnet custody run: the owner funds the Soroban contract, an injected recipient swap is rejected by the contract, and the sealed payment is transferred from contract custody to the mandate recipient. The agent never holds mandate funds.</p>
+    <p class="small">Proof v4 (Soroban custody + paid-API agent): contract <a href="https://stellar.expert/explorer/testnet/contract/CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3">CDPUZ4IH…53BX3</a>, custody payment <a href="https://stellar.expert/explorer/testnet/tx/f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa">f8b03016…dfaa</a>, rejected injection landed as failed tx <a href="https://stellar.expert/explorer/testnet/tx/1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f">1064d008…04f</a>. Contract custody 5 → 4 XLM, recipient +1 XLM, replay rejected.</p>
+    <p class="small">Rerun locally: <code>npm install &amp;&amp; npm run demo</code> · Tests: <code>npm test</code> · Verify proof: <code>npm run verify</code></p>
+    <p class="small">Honest limits: testnet only, native XLM custody via SAC, no owner withdrawal of leftover custody yet, and the agent can still spend its own personal funds outside the sealed mandate.</p>
   </section>
 </main>
 <script>

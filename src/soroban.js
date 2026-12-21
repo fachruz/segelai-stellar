@@ -1,12 +1,14 @@
 'use strict';
 
 /**
- * Soroban mandate-registry adapter (Stellar testnet).
+ * Soroban custody mandate-registry adapter (Stellar testnet).
  *
- * The mandate lives on-chain in the SegelAI registry contract. The agent
- * must consume the sealed intent through the contract before the adapter
- * builds any payment: recipient/intent/amount/expiry/freeze/replay
- * mismatches are rejected by the contract itself.
+ * The owner funds the registry contract with native XLM through its
+ * Stellar Asset Contract. The agent never holds mandate funds:
+ * consume_and_pay validates the sealed mandate in the contract, marks
+ * the intent used, and transfers SAC XLM from the contract to the
+ * recipient written in the mandate. Mismatches and replay are rejected
+ * by the contract itself, atomically.
  */
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -28,6 +30,7 @@ const CONTRACT_ERRORS = Object.freeze({
   10: 'UNAUTHORIZED',
   11: 'VERSION_NOT_HIGHER',
   12: 'INVALID_AMOUNT',
+  13: 'INSUFFICIENT_CONTRACT_BALANCE',
 });
 
 function rpcServer(rpcUrl = TESTNET_RPC) {
@@ -155,6 +158,10 @@ async function deployRegistry({ wasmPath, sourceKeypair, rpcUrl }) {
   return { contractId, uploadTxHash: upload.hash, deployTxHash: created.hash };
 }
 
+function nativeSacId() {
+  return StellarSdk.Asset.native().contractId(StellarSdk.Networks.TESTNET);
+}
+
 function mandateArgs(mandate) {
   return [
     str(mandate.id),
@@ -163,6 +170,7 @@ function mandateArgs(mandate) {
     addr(mandate.recipient),
     str(mandate.asset.code),
     optAddr(mandate.asset.issuer || null),
+    addr(mandate.token || nativeSacId()),
     i128(parseAmountToStroops(mandate.maxAmount)),
     bytes32(mandate.intentHash),
     u64(Math.floor(Date.parse(mandate.expiresAt) / 1000)),
@@ -203,6 +211,77 @@ async function consumePaymentOnChain({ contractId, mandateId, payment, agentKeyp
   });
 }
 
+async function fundContractCustody({ contractId, amount, ownerKeypair, rpcUrl }) {
+  return invokeContract({
+    contractId: nativeSacId(),
+    method: 'transfer',
+    args: [
+      addr(ownerKeypair.publicKey()),
+      addr(contractId),
+      i128(parseAmountToStroops(amount)),
+    ],
+    sourceKeypair: ownerKeypair,
+    rpcUrl,
+  });
+}
+
+async function contractCustodyBalance({ contractId, mandateId, sourcePublicKey, rpcUrl }) {
+  const checked = await simulateCall({
+    contractId, method: 'balance', args: [str(mandateId)], sourcePublicKey, rpcUrl,
+  });
+  if (!checked.ok) throw new Error(`balance check failed: ${checked.error}`);
+  return checked.result;
+}
+
+async function sacBalance({ address, sourcePublicKey, rpcUrl }) {
+  const checked = await simulateCall({
+    contractId: nativeSacId(), method: 'balance', args: [addr(address)],
+    sourcePublicKey, rpcUrl,
+  });
+  if (!checked.ok) throw new Error(`SAC balance check failed: ${checked.error}`);
+  return checked.result;
+}
+
+async function consumeAndPayOnChain({ contractId, mandateId, payment, agentKeypair, rpcUrl }) {
+  return invokeContract({
+    contractId, method: 'consume_and_pay', args: paymentArgs(mandateId, payment),
+    sourceKeypair: agentKeypair, rpcUrl,
+  });
+}
+
+/**
+ * Submit a consume_and_pay that the contract will reject, as on-chain
+ * evidence. Simulation alone never lands; to land a failing tx we reuse
+ * the footprint/resource data from a successful simulation of the same
+ * call shape, then submit the mismatched call signed by the agent.
+ * Returns the landed hash and its Horizon status (expected: failed).
+ */
+async function submitRejectedConsumeAndPay({ contractId, mandateId, payment, legitPayment, agentKeypair, rpcUrl }) {
+  const server = rpcServer(rpcUrl);
+  const contract = new StellarSdk.Contract(contractId);
+  const legitTx = await buildTx(server, agentKeypair.publicKey(), [
+    contract.call('consume_and_pay', ...paymentArgs(mandateId, legitPayment)),
+  ]);
+  const legitSim = await simulate(server, legitTx);
+  if (!legitSim.ok) throw new Error(`legit simulation failed: ${legitSim.error}`);
+  const assembled = StellarSdk.rpc.assembleTransaction(legitTx, legitSim.sim).build();
+
+  const badTx = await buildTx(server, agentKeypair.publicKey(), [
+    contract.call('consume_and_pay', ...paymentArgs(mandateId, payment)),
+  ]);
+  // Copy Soroban resource data + auth from the assembled legit tx.
+  const badEnvelope = badTx.toEnvelope();
+  const legitEnvelope = assembled.toEnvelope();
+  const badOp = badEnvelope.v1.tx.operations[0];
+  const legitOp = legitEnvelope.v1.tx.operations[0];
+  badOp.body.invokeHostFunctionOp.auth = legitOp.body.invokeHostFunctionOp.auth;
+  badEnvelope.v1.tx.ext = legitEnvelope.v1.tx.ext;
+  badEnvelope.v1.tx.fee = legitEnvelope.v1.tx.fee;
+  const signed = new StellarSdk.Transaction(badEnvelope.toXDR('base64'), StellarSdk.Networks.TESTNET);
+  const { hash, status } = await submitAndWait(server, signed, agentKeypair);
+  return { hash, status };
+}
+
 async function freezeMandateOnChain({ contractId, mandateId, ownerKeypair, frozen = true, rpcUrl }) {
   return invokeContract({
     contractId,
@@ -221,6 +300,12 @@ module.exports = {
   registerMandateOnChain,
   checkPaymentOnChain,
   consumePaymentOnChain,
+  nativeSacId,
+  fundContractCustody,
+  contractCustodyBalance,
+  sacBalance,
+  consumeAndPayOnChain,
+  submitRejectedConsumeAndPay,
   freezeMandateOnChain,
   simulateCall,
   invokeContract,

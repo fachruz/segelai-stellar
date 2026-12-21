@@ -4,10 +4,11 @@
  * Paid API (x402-style) + buying agent.
  *
  * The API answers HTTP 402 with a Stellar payment invoice. The agent does
- * not pay blindly: it binds the invoice to the owner's sealed mandate and
- * asks SegelAI (Soroban registry check/consume) before any payment is
- * built. An invoice whose recipient was swapped by injection is HELD and
- * the data is never bought.
+ * not pay blindly and never holds mandate funds: it binds the invoice to
+ * the owner's sealed mandate and calls consume_and_pay on the Soroban
+ * custody contract, which transfers SAC XLM from the contract to the
+ * mandate recipient only when every field matches. An invoice whose
+ * recipient was swapped by injection is HELD and the data is never bought.
  */
 const http = require('node:http');
 
@@ -107,4 +108,37 @@ async function verifyHorizonPayment(txHash, invoice, horizonUrl = 'https://horiz
       : op.asset_code === invoice.asset.code && op.asset_issuer === invoice.asset.issuer));
 }
 
-module.exports = { createPaidApiServer, listen, agentBuyData, verifyHorizonPayment };
+/**
+ * Verify a custody consume_and_pay transaction on Horizon: successful,
+ * with a native-asset credit of exactly the invoice amount to the invoice
+ * recipient (and, when given, a matching debit from the contract).
+ */
+async function verifyCustodyPayment(txHash, invoice, {
+  contractId = null,
+  horizonUrl = 'https://horizon-testnet.stellar.org',
+  fetchImpl = fetch,
+} = {}) {
+  const txRes = await fetchImpl(`${horizonUrl}/transactions/${txHash}`);
+  if (!txRes.ok) return false;
+  const tx = await txRes.json();
+  if (!tx.successful) return false;
+  const fxRes = await fetchImpl(`${horizonUrl}/transactions/${txHash}/effects?limit=100`);
+  if (!fxRes.ok) return false;
+  const effects = (await fxRes.json())._embedded.records || [];
+  const credited = effects.some((e) => e.type === 'account_credited'
+    && e.account === invoice.recipient
+    && e.asset_type === 'native'
+    && e.amount === invoice.amount);
+  if (!credited) return false;
+  if (contractId) {
+    return effects.some((e) => e.type === 'contract_debited'
+      && e.contract === contractId
+      && e.asset_type === 'native'
+      && e.amount === invoice.amount);
+  }
+  return true;
+}
+
+module.exports = {
+  createPaidApiServer, listen, agentBuyData, verifyHorizonPayment, verifyCustodyPayment,
+};

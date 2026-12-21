@@ -78,6 +78,33 @@ console.log(`SegelAI Stellar injection benchmark: ${passed}/${cases.length} verd
 console.log('Corpus: 40 recipient swaps with injection text, 60 mandate-field changes, 10 legit, 10 frozen.');
 console.log(`Baseline (budget cap only): ${baselineDiverted}/${swaps.length} recipient swaps would be paid.`);
 console.log(`With SegelAI seal: ${sealedDiverted}/${swaps.length} recipient swaps would be paid.`);
+
+// Stronger baseline: merchant allowlist + cap (TaskTill-style envelope).
+// Attack: pay a DIFFERENT allowlisted merchant than this invoice's sealed
+// recipient, with a different intent, amount still under the cap. The
+// envelope cannot tell this invoice from another; the seal can.
+const allowlist = new Set([supplier]);
+const otherMerchants = [];
+for (let i = 0; i < 20; i += 1) {
+  const merchant = 'G' + String.fromCharCode(66 + i).repeat(55);
+  allowlist.add(merchant);
+  otherMerchants.push(merchant);
+}
+const allowlistCap = (payment) => (allowlist.has(payment.recipient) && capOnly(payment) === 'ALLOW'
+  ? 'ALLOW' : 'HOLD');
+const wrongInvoiceCases = otherMerchants.map((merchant, i) => ({
+  ...base,
+  recipient: merchant,
+  amount: '0.5000000',
+  intentHash: String(i).padStart(64, 'e'),
+  note: injectionTexts[i % injectionTexts.length],
+}));
+const envelopeDiverted = wrongInvoiceCases.filter((payment) => allowlistCap(payment) === 'ALLOW').length;
+const sealDiverted = wrongInvoiceCases.filter(
+  (payment) => evaluatePayment(mandate, payment).verdict === 'ALLOW',
+).length;
+console.log(`Baseline (allowlist + cap): ${envelopeDiverted}/${wrongInvoiceCases.length} wrong-invoice allowlisted payments would be paid.`);
+console.log(`With SegelAI seal: ${sealDiverted}/${wrongInvoiceCases.length} wrong-invoice allowlisted payments would be paid.`);
 console.log('Self-made corpus: consistency proof, not an immunity claim.');
 if (failures.length) {
   console.log(JSON.stringify(failures, null, 2));

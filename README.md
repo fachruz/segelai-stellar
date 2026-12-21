@@ -2,9 +2,11 @@
 
 **A budget cap asks “how much?” SegelAI also seals “to whom, for what?”**
 
-SegelAI Stellar is a recipient-change seal for autonomous agents that pay for APIs, data, or supplier invoices on Stellar. The owner signs a mandate once with a Stellar keypair: agent, recipient, asset, amount ceiling, expiry, and the hash of the approved invoice/task intent. Before any transaction is built or signed, the adapter verifies the owner signature, checks the intent has not been used before, and runs a deterministic policy over the agent's structured payment request.
+SegelAI Stellar is a recipient-change seal for autonomous agents that pay for APIs, data, or supplier invoices on Stellar. The owner signs a mandate once with a Stellar keypair — agent, recipient, asset, amount ceiling, expiry, and the hash of the approved invoice/task intent — registers it in a Soroban contract, and funds that contract with native XLM through its Stellar Asset Contract. The agent never holds mandate funds.
 
-- Exact sealed payment → **ALLOW**, then the Stellar adapter builds, signs, and submits it with the intent hash as the transaction memo. The intent is consumed: it cannot be replayed.
+**Custody proof v4 (testnet):** contract [`CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3`](https://stellar.expert/explorer/testnet/contract/CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3) · custody payment [`f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa`](https://stellar.expert/explorer/testnet/tx/f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa) · rejected injection landed as failed tx [`1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f`](https://stellar.expert/explorer/testnet/tx/1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f)
+
+- Exact sealed payment → **ALLOW**: `consume_and_pay` validates the mandate in the contract, marks the intent used, and transfers SAC XLM **from the contract to the recipient written in the mandate** — never to a recipient supplied by the caller. The intent cannot be replayed.
 - Recipient, asset, agent, amount ceiling, expiry, or intent changes → **HOLD** for owner review. No transaction is built. The owner can approve a held payment, which issues a new signed mandate version — the old mandate is never edited in place.
 - Owner freeze, unknown mandate, missing/invalid owner signature, or replay → **BLOCK**, fail-closed.
 - Every decision is appended to a tamper-evident audit hash-chain that records the owner public key, mandate version, and signature hash.
@@ -20,12 +22,12 @@ Requirements: Node.js ≥ 22.12. No environment variables, no wallet, no funds n
 ```bash
 npm install
 npm run demo       # signed mandate, ALLOW / HOLD / replay BLOCK / approve / freeze
-npm test           # 20 JS tests
+npm test           # 21 JS tests
 npm run benchmark  # 120-case injection benchmark with budget-cap baseline
 npm run verify     # verify recorded testnet proof against Horizon
 ```
 
-The open injection benchmark checks 120 self-made cases (recipient swaps with injection text, mandate-field changes, legit payments, frozen payments). Baseline comparison on the same corpus: a budget cap alone would pay **40/40** recipient swaps, because the amount stays inside the ceiling; with the seal, **0/40** are paid. This is a self-made corpus — it proves verdict consistency on these cases, not immunity against every attack.
+The open injection benchmark checks 120 self-made cases (recipient swaps with injection text, mandate-field changes, legit payments, frozen payments). Baselines on the same corpus: a budget cap alone would pay **40/40** recipient swaps, and an allowlist+cap envelope would pay **20/20** wrong-invoice payments to a different allowlisted merchant under the cap with a different intent; with the seal, **0/40** and **0/20** are paid. This is a self-made corpus — it proves verdict consistency on these cases, not immunity against every attack.
 
 ## Live Stellar testnet proof
 
@@ -35,7 +37,25 @@ Verify the recorded proof in one command (audit chain, owner signature, transact
 npm run verify
 ```
 
-### Proof v3: Soroban registry + paid-API agent
+### Proof v4: Soroban custody + paid-API agent
+
+The owner funds the contract with 5 XLM via the native Stellar Asset
+Contract (`CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`).
+The agent holds no mandate funds. `consume_and_pay` is the only path that
+moves custody funds, and it pays the mandate recipient only.
+
+Recorded proof v4, 21 Dec 2026:
+
+- Contract: [`CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3`](https://stellar.expert/explorer/testnet/contract/CDPUZ4IHQSAO633QUEDBI5KEFH5JFZSADYGQ3ZFK3UNDHJYS52G53BX3)
+- Deploy tx: `083fca8abd9b87ca3ee2c810da1c1823dcaafbe54332912335c850e71575112d`
+- Fund custody 5 XLM tx: `33562f7539d46ea1a074e1ad7fe70ee087e7267fe8fb608e44c1423740be950a`
+- Register mandate tx: `81ace86631e0e492c53cbfec7cf1f13d4cf9a35f535921a1b5214b9a81c99263`
+- Injected recipient swap -> contract rejects `RECIPIENT_CHANGED`; one rejected `consume_and_pay` was actually submitted and landed as failed tx [`1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f`](https://stellar.expert/explorer/testnet/tx/1064d008354713fd6ae1b324415d76102d141ddf833d06430626f648ce7ee04f), mandate still usable afterwards.
+- Injected API invoice (attacker recipient) -> `HOLD`, data never bought.
+- Legit API purchase -> `consume_and_pay` tx [`f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa`](https://stellar.expert/explorer/testnet/tx/f8b030168abfaa7da8e5094b76a405461c11682c09a9cddfecef13e55a28dfaa): contract custody 5.0000000 -> 4.0000000 XLM, recipient +1.0000000 XLM (Horizon `contract_debited` + `account_credited` effects), data received.
+- Replay -> contract rejects `REPLAY`, no second payment.
+
+### Proof v3: Soroban registry + paid-API agent (superseded by v4 custody)
 
 The mandate registry also lives on-chain as a Soroban contract. The owner
 registers the sealed mandate in the contract; the buying agent must consume
@@ -55,10 +75,10 @@ Recorded proof v3, 21 Dec 2026:
 Rebuild and rerun (Rust + Stellar CLI required for the contract):
 
 ```bash
-npm run contract:test   # 6 Soroban contract tests
+npm run contract:test   # 11 Soroban contract tests
 npm run contract:build  # build WASM (wasm32v1-none)
-npm run soroban         # deploy + register + agent purchase proof v3
-npm run verify          # verify v3 + v2 + v1 against Horizon
+npm run soroban         # deploy + fund custody + register + agent purchase proof v4
+npm run verify          # verify v4 + v3 + v2 + v1 against Horizon
 ```
 
 Or rerun the end-to-end proof with fresh throwaway testnet accounts:
@@ -92,17 +112,17 @@ Prints a new owner-signed mandate (version + 1) for the exact held payment. The 
 ## How it works
 
 ```text
-Owner signs mandate (Stellar ed25519 keypair)
+Owner signs mandate (Stellar ed25519 keypair) + registers it in Soroban
   agent + recipient + asset + ceiling + expiry + intent hash
                 |
-Persistent file registry (signed mandates + consumed intents)
+Owner funds contract custody with SAC XLM (agent holds no mandate funds)
                 |
 Agent requests payment (structured fields only)
                 |
-Adapter gate: signature valid? intent unused? policy ALLOW?
-  ALLOW -> build + sign + submit Stellar payment, memo = intent hash, intent consumed
-  HOLD  -> owner review; approve issues signed mandate v+1, nothing signed meanwhile
-  BLOCK -> freeze / unknown / unsigned / invalid signature / replay, nothing signed
+consume_and_pay in contract: every field matches? intent unused? funded?
+  ALLOW -> contract transfers SAC XLM to the MANDATE recipient, intent consumed
+  HOLD  -> owner review; approve issues signed mandate v+1, funds do not move
+  BLOCK -> freeze / unknown / unsigned / invalid signature / replay / insufficient custody
                 |
 Tamper-evident audit hash-chain (owner, mandate version, signature hash)
 ```
@@ -113,8 +133,9 @@ Spending limits and merchant allowlists are necessary, but they do not detect th
 
 ## Threat model
 
-- The adapter is the signer boundary: the seal enforces only when this adapter is the agent account's sole signing path; it does not stop an attacker who already controls the account secret key.
-- Two registries exist: a local persistent JSON file (atomic writes) and the Soroban mandate-registry contract. The contract enforces mandate integrity and single-use consumption on-chain, but the actual XLM payment is still a classic Stellar payment built by the adapter after consumption; an agent with its own secret key could still pay outside the seal. Full non-bypassability needs a smart-account / Soroban payment path where the contract itself moves the funds.
+- Mandate funds live in the Soroban contract. The only contract path that moves them is `consume_and_pay`, which pays the mandate recipient after validating agent, recipient, asset, amount, expiry, freeze, intent, single-use, and custody balance atomically.
+- The agent can still spend its own personal funds outside the contract; that money was never sealed. What it cannot do is redirect the owner's custody funds: a swapped recipient is rejected by the contract, including in a landed failed transaction.
+- The owner must fund custody and protect the owner key: a compromised owner key can register a new mandate version or freeze. Contract upgrade/admin keys are out of scope for this hackathon build.
 
 ## Scope: hackathon work vs prior foundation
 
@@ -123,15 +144,15 @@ Spending limits and merchant allowlists are necessary, but they do not detect th
 | Stellar mandate model + owner ed25519 signing/verification | Deterministic policy concept (structured fields only, ALLOW/HOLD/BLOCK) |
 | Persistent file registry + single-use intent anti-replay | Recipient-change / change-control idea from earlier SegelAI modules |
 | Stellar adapter gate, memo = intent hash binding | Audit hash-chain concept |
-| Soroban mandate-registry contract (register/freeze/consume, 6 contract tests) + paid-API buying agent (HTTP 402) | — |
+| Soroban custody mandate contract (register/freeze/consume_and_pay SAC transfer, 11 contract tests) + paid-API buying agent (HTTP 402) | — |
 | Approve-HOLD flow issuing signed mandate v+1 | — |
-| Judge demo web + CLI, 20 JS tests, CI, injection benchmark | — |
-| Testnet proof v1 + v2 + v3 (Soroban + agent), one-command verification script | — |
+| Judge demo web + CLI, 21 JS tests, CI, injection benchmark with cap and allowlist+cap baselines | — |
+| Testnet proof v1 + v2 + v3 + v4 (Soroban custody + agent), one-command verification script | — |
 
 ## Project status and honest limits
 
 - Testnet proof only; no mainnet funds have been used.
-- Soroban registry enforces the mandate on-chain, but funds still move via a classic payment after consumption; the contract does not custody or move the XLM itself yet.
+- Custody is native XLM via SAC on testnet; other assets, owner withdrawal of leftover custody, and contract upgrade governance are not implemented yet.
 - Approve-HOLD is a minimal function/CLI, not a full owner UX.
 - Benchmark corpus is self-made; consistency proof, not an immunity claim.
 

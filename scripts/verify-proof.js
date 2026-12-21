@@ -3,8 +3,8 @@
 /**
  * One-command proof verification: npm run verify
  *
- * Checks evidence/testnet-proof.json (proof v2), proof v1, and proof v3
- * (Soroban registry + paid-API agent) when present:
+ * Checks proof v4 (Soroban custody + paid-API agent), v3, v2, and v1
+ * when present:
  *  - audit hash-chain recomputes and is valid
  *  - owner mandate signature verifies (v2; v1 is labelled unsigned)
  *  - the ALLOW transaction exists on Horizon testnet
@@ -15,6 +15,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { AuditChain } = require('../src/audit');
 const { verifyMandateSignature } = require('../src/mandate');
+const { verifyCustodyPayment } = require('../src/agent-api');
 
 const HORIZON = 'https://horizon-testnet.stellar.org';
 
@@ -37,11 +38,35 @@ async function verifyFile(file) {
   checks.push(['tx exists on Horizon testnet', response.ok]);
   if (response.ok) {
     const tx = await response.json();
-    const memoHex = tx.memo_type === 'hash'
-      ? Buffer.from(tx.memo, 'base64').toString('hex')
-      : null;
-    checks.push(['memo hash == intent hash', memoHex === evidence.intentHash]);
+    if (!evidence.custody) {
+      const memoHex = tx.memo_type === 'hash'
+        ? Buffer.from(tx.memo, 'base64').toString('hex')
+        : null;
+      checks.push(['memo hash == intent hash', memoHex === evidence.intentHash]);
+    }
     checks.push(['tx successful', tx.successful === true]);
+  }
+  if (evidence.custody) {
+    const c = evidence.custody;
+    checks.push(['custody funded amount recorded', c.fundedAmount === '5.0000000']);
+    checks.push(['recipient received exactly 1 XLM from custody', c.recipientDeltaStroops === '10000000']);
+    checks.push(['contract custody decreased exactly 1 XLM', c.contractDeltaStroops === '-10000000']);
+    const fundRes = await fetch(`${HORIZON}/transactions/${c.fundTxHash}`);
+    let fundOk = false;
+    if (fundRes.ok) fundOk = (await fundRes.json()).successful === true;
+    checks.push(['custody fund tx exists on Horizon testnet', fundRes.ok && fundOk]);
+    checks.push([
+      'custody transfer contract -> mandate recipient on Horizon',
+      await verifyCustodyPayment(txHash, {
+        recipient: evidence.supplier, amount: evidence.allowed.amount,
+      }, { contractId: evidence.contract.id }),
+    ]);
+    if (evidence.contract.failedRejectTxHash) {
+      const failRes = await fetch(`${HORIZON}/transactions/${evidence.contract.failedRejectTxHash}`);
+      let failed = false;
+      if (failRes.ok) failed = (await failRes.json()).successful === false;
+      checks.push(['rejected consume_and_pay landed as failed tx on Horizon', failRes.ok && failed]);
+    }
   }
 
   if (evidence.contract) {
@@ -90,7 +115,7 @@ async function verifyFile(file) {
 
 async function main() {
   const dir = path.join(__dirname, '..', 'evidence');
-  const files = ['testnet-proof-v3.json', 'testnet-proof.json', 'testnet-proof-v1.json']
+  const files = ['testnet-proof-v4.json', 'testnet-proof-v3.json', 'testnet-proof.json', 'testnet-proof-v1.json']
     .map((name) => path.join(dir, name))
     .filter((file) => fs.existsSync(file));
   if (!files.length) throw new Error('No evidence files found.');

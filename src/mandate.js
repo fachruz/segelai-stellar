@@ -76,6 +76,7 @@ function approveHold({ mandate, payment, ownerKeypair, expiresAt, now = new Date
     agent: payment.requestedBy,
     recipient: payment.recipient,
     asset: payment.asset,
+    ...(mandate.token ? { token: mandate.token } : {}),
     maxAmount: payment.amount,
     intentHash: payment.intentHash,
     expiresAt: expiresAt || new Date(now.getTime() + 60 * 60 * 1000).toISOString(),
