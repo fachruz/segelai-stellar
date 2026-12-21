@@ -1,0 +1,133 @@
+{
+  "network": "Stellar testnet",
+  "generatedAt": "2026-12-21T04:30:57.422Z",
+  "mandate": {
+    "id": "mandate-soroban-001",
+    "owner": "GAFB76P5MKABIXHB2IVX6S3PA47BVKGI3M6OCIGFYZ675HNTQPPET7OC",
+    "agent": "GAEFGDL5CYIO66Z4FVEM3UIG7U5YUWDMVTK4SL5AVSGDRJGPNQJOZKJ4",
+    "recipient": "GANJJQD2OU6UG7X2WAMCSB56EOFC5NZPEYXDMLGPLJZQ2EMOXVHJSQXQ",
+    "asset": {
+      "code": "XLM"
+    },
+    "maxAmount": "1.0000000",
+    "intentHash": "9e35573305d3115deb842cd8632e8356ee45cba45ec6a9a8e45e340b83b7eb22",
+    "expiresAt": "2026-12-21T05:30:31.932Z",
+    "frozen": false,
+    "version": 1,
+    "signature": "Gxxm65wO7T+xxkTIr8FiJnzSWMt/q7octJEV358F3qpmf2hSEvcvXGj8R1HmDEUlWC386RnkolHQ2czOA2LzAA=="
+  },
+  "intentHash": "9e35573305d3115deb842cd8632e8356ee45cba45ec6a9a8e45e340b83b7eb22",
+  "owner": "GAFB76P5MKABIXHB2IVX6S3PA47BVKGI3M6OCIGFYZ675HNTQPPET7OC",
+  "agent": "GAEFGDL5CYIO66Z4FVEM3UIG7U5YUWDMVTK4SL5AVSGDRJGPNQJOZKJ4",
+  "supplier": "GANJJQD2OU6UG7X2WAMCSB56EOFC5NZPEYXDMLGPLJZQ2EMOXVHJSQXQ",
+  "attacker": "GBD44QSJ7GP63DZ4ZYYGYUAXQ2DYF3F5CLVCXDXHOKMJ42FWAREOCJQO",
+  "contract": {
+    "id": "CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ",
+    "explorer": "https://stellar.expert/explorer/testnet/contract/CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ",
+    "uploadTxHash": "3ac606d378914b67469496834227a4c329807a8fc0340ff2b1ba695b57103109",
+    "deployTxHash": "c76e248c00919ad2759f6f52e51a2885045963faa9466c05ec578bd98a26f3eb",
+    "registerTxHash": "a3f6c91d0b91ae6ed35e9cbfb64e6e23feef64f2d9ac1000a6bbc3310a89be23",
+    "consumeTxHash": "f31bac7b4b13d035abc34fa3988b5d130c33f4eb274d08ce70f381015183cf2c",
+    "injectedCheck": {
+      "ok": false,
+      "rule": "RECIPIENT_CHANGED",
+      "transactionBuilt": false
+    },
+    "replayCheck": {
+      "ok": false,
+      "rule": "REPLAY",
+      "transactionBuilt": false
+    }
+  },
+  "held": {
+    "verdict": "HOLD",
+    "rules": [
+      "RECIPIENT_CHANGED"
+    ],
+    "transactionBuilt": false
+  },
+  "allowed": {
+    "verdict": "ALLOW",
+    "amount": "1.0000000",
+    "asset": "XLM",
+    "txHash": "455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c",
+    "explorer": "https://stellar.expert/explorer/testnet/tx/455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c"
+  },
+  "agentApi": {
+    "legit": {
+      "verdict": "ALLOW",
+      "dataReceived": true
+    },
+    "injected": {
+      "verdict": "HOLD",
+      "rule": "RECIPIENT_CHANGED",
+      "dataReceived": false,
+      "paymentBuilt": false
+    }
+  },
+  "replay": {
+    "verdict": "BLOCK",
+    "rules": [
+      "REPLAY"
+    ],
+    "transactionBuilt": false
+  },
+  "auditChainValid": true,
+  "audit": [
+    {
+      "index": 0,
+      "at": "2026-12-21T04:30:48.635Z",
+      "mandateId": "mandate-soroban-001",
+      "verdict": "HOLD",
+      "rules": [
+        "RECIPIENT_CHANGED"
+      ],
+      "recipient": "GBD44QSJ7GP63DZ4ZYYGYUAXQ2DYF3F5CLVCXDXHOKMJ42FWAREOCJQO",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "9e35573305d3115deb842cd8632e8356ee45cba45ec6a9a8e45e340b83b7eb22",
+      "txHash": null,
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "533dd0f3bcfacd1d4d5989602494071ca19f74836abb5189216956a930b16f64"
+    },
+    {
+      "index": 1,
+      "at": "2026-12-21T04:30:56.562Z",
+      "mandateId": "mandate-soroban-001",
+      "verdict": "ALLOW",
+      "rules": [],
+      "recipient": "GANJJQD2OU6UG7X2WAMCSB56EOFC5NZPEYXDMLGPLJZQ2EMOXVHJSQXQ",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "9e35573305d3115deb842cd8632e8356ee45cba45ec6a9a8e45e340b83b7eb22",
+      "txHash": "455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c",
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "533dd0f3bcfacd1d4d5989602494071ca19f74836abb5189216956a930b16f64",
+      "hash": "147c7cbe123076906f483077b25dd1af23b075bbd41342a5e2246e4814912c1d"
+    },
+    {
+      "index": 2,
+      "at": "2026-12-21T04:30:57.422Z",
+      "mandateId": "mandate-soroban-001",
+      "verdict": "BLOCK",
+      "rules": [
+        "REPLAY"
+      ],
+      "recipient": "GANJJQD2OU6UG7X2WAMCSB56EOFC5NZPEYXDMLGPLJZQ2EMOXVHJSQXQ",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "9e35573305d3115deb842cd8632e8356ee45cba45ec6a9a8e45e340b83b7eb22",
+      "txHash": null,
+      "owner": null,
+      "mandateVersion": null,
+      "signatureHash": null,
+      "previousHash": "147c7cbe123076906f483077b25dd1af23b075bbd41342a5e2246e4814912c1d",
+      "hash": "febe451e64286e280ecc0b73a7db3208ed4947cab8522938cd1d34482ffaf66d"
+    }
+  ]
+}

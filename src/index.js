@@ -5,4 +5,6 @@ module.exports = {
   ...require('./audit'),
   ...require('./mandate'),
   ...require('./registry'),
+  soroban: require('./soroban'),
+  agentApi: require('./agent-api'),
 };

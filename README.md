@@ -20,7 +20,7 @@ Requirements: Node.js ≥ 22.12. No environment variables, no wallet, no funds n
 ```bash
 npm install
 npm run demo       # signed mandate, ALLOW / HOLD / replay BLOCK / approve / freeze
-npm test           # 17 tests
+npm test           # 20 JS tests
 npm run benchmark  # 120-case injection benchmark with budget-cap baseline
 npm run verify     # verify recorded testnet proof against Horizon
 ```
@@ -33,6 +33,32 @@ Verify the recorded proof in one command (audit chain, owner signature, transact
 
 ```bash
 npm run verify
+```
+
+### Proof v3: Soroban registry + paid-API agent
+
+The mandate registry also lives on-chain as a Soroban contract. The owner
+registers the sealed mandate in the contract; the buying agent must consume
+the intent through the contract before paying, so recipient/intent/amount/
+expiry/freeze/replay mismatches are rejected by the contract itself.
+
+Recorded proof v3, 21 Dec 2026:
+
+- Contract: [`CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ`](https://stellar.expert/explorer/testnet/contract/CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ)
+- Deploy tx: `c76e248c00919ad2759f6f52e51a2885045963faa9466c05ec578bd98a26f3eb`
+- Register mandate tx: `a3f6c91d0b91ae6ed35e9cbfb64e6e23feef64f2d9ac1000a6bbc3310a89be23`
+- Injected recipient swap -> contract rejects `RECIPIENT_CHANGED`, no payment built.
+- Paid-API agent: HTTP 402 invoice -> consume intent on-chain (tx `f31bac7b4b13d035abc34fa3988b5d130c33f4eb274d08ce70f381015183cf2c`) -> pay 1 XLM, memo = intent hash (tx [`455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c`](https://stellar.expert/explorer/testnet/tx/455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c)) -> data received.
+- Injected invoice with attacker recipient -> `HOLD (RECIPIENT_CHANGED)`, data never bought.
+- Replay of the consumed intent -> contract rejects `REPLAY`.
+
+Rebuild and rerun (Rust + Stellar CLI required for the contract):
+
+```bash
+npm run contract:test   # 6 Soroban contract tests
+npm run contract:build  # build WASM (wasm32v1-none)
+npm run soroban         # deploy + register + agent purchase proof v3
+npm run verify          # verify v3 + v2 + v1 against Horizon
 ```
 
 Or rerun the end-to-end proof with fresh throwaway testnet accounts:
@@ -88,8 +114,7 @@ Spending limits and merchant allowlists are necessary, but they do not detect th
 ## Threat model
 
 - The adapter is the signer boundary: the seal enforces only when this adapter is the agent account's sole signing path; it does not stop an attacker who already controls the account secret key.
-- The mandate registry is a local persistent JSON file (atomic writes) for this hackathon scope, not a Soroban contract or hosted service; whoever can rewrite the registry file can tamper with local state, though mandates themselves remain owner-signed.
-- The upgrade path is a Soroban / smart-account policy so enforcement moves on-chain and no longer depends on the agent routing through this adapter.
+- Two registries exist: a local persistent JSON file (atomic writes) and the Soroban mandate-registry contract. The contract enforces mandate integrity and single-use consumption on-chain, but the actual XLM payment is still a classic Stellar payment built by the adapter after consumption; an agent with its own secret key could still pay outside the seal. Full non-bypassability needs a smart-account / Soroban payment path where the contract itself moves the funds.
 
 ## Scope: hackathon work vs prior foundation
 
@@ -98,14 +123,15 @@ Spending limits and merchant allowlists are necessary, but they do not detect th
 | Stellar mandate model + owner ed25519 signing/verification | Deterministic policy concept (structured fields only, ALLOW/HOLD/BLOCK) |
 | Persistent file registry + single-use intent anti-replay | Recipient-change / change-control idea from earlier SegelAI modules |
 | Stellar adapter gate, memo = intent hash binding | Audit hash-chain concept |
+| Soroban mandate-registry contract (register/freeze/consume, 6 contract tests) + paid-API buying agent (HTTP 402) | — |
 | Approve-HOLD flow issuing signed mandate v+1 | — |
-| Judge demo web + CLI, 17 tests, CI, injection benchmark | — |
-| Testnet proof v1 + v2, one-command verification script | — |
+| Judge demo web + CLI, 20 JS tests, CI, injection benchmark | — |
+| Testnet proof v1 + v2 + v3 (Soroban + agent), one-command verification script | — |
 
 ## Project status and honest limits
 
 - Testnet proof only; no mainnet funds have been used.
-- Registry is a local file, not Soroban or a hosted service yet.
+- Soroban registry enforces the mandate on-chain, but funds still move via a classic payment after consumption; the contract does not custody or move the XLM itself yet.
 - Approve-HOLD is a minimal function/CLI, not a full owner UX.
 - Benchmark corpus is self-made; consistency proof, not an immunity claim.
 

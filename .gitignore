@@ -3,3 +3,4 @@ node_modules/
 *.log
 *.registry.json
 .segel-registry.json
+contracts/**/target/

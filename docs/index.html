@@ -65,6 +65,7 @@
     <h2>Real Stellar testnet proof</h2>
     <p class="small">This page is the judge verdict surface. Separately, the repository contains a real end-to-end Stellar testnet run: injected recipient change held with no transaction built, then the sealed 1 XLM payment landed.</p>
     <p><a href="https://stellar.expert/explorer/testnet/tx/e64e358080fa927c8508b7b68995219cea543f49743e281246daf99fabaaa078">View testnet transaction e64e3580…aaa078</a></p>
+    <p class="small">Proof v3 (Soroban registry + paid-API agent): contract <a href="https://stellar.expert/explorer/testnet/contract/CB27WBIWXSFRF7765FSYYS52WLO5OU5BT473I53GOGQ3O7HF2NG76MMJ">CB27WBIW…6MMJ</a>, agent payment <a href="https://stellar.expert/explorer/testnet/tx/455211b5023fc59c1fd9f2e23ce260af2139a33efbb44a126325f9949ea8bc4c">455211b5…8bc4c</a>. Injected recipient and replay are rejected by the contract itself.</p>
     <p class="small">Rerun locally: <code>npm install &amp;&amp; npm run demo</code> · Tests: <code>npm test</code> · Live proof: <code>npm run testnet</code></p>
     <p class="small">Honest limits: testnet only, local file mandate registry (not Soroban yet), minimal approve-HOLD flow, and the seal enforces only when this adapter is the agent account's sole signing path.</p>
   </section>

@@ -3,8 +3,8 @@
 /**
  * One-command proof verification: npm run verify
  *
- * Checks evidence/testnet-proof.json (proof v2) and, when present,
- * evidence/testnet-proof-v1.json:
+ * Checks evidence/testnet-proof.json (proof v2), proof v1, and proof v3
+ * (Soroban registry + paid-API agent) when present:
  *  - audit hash-chain recomputes and is valid
  *  - owner mandate signature verifies (v2; v1 is labelled unsigned)
  *  - the ALLOW transaction exists on Horizon testnet
@@ -44,6 +44,33 @@ async function verifyFile(file) {
     checks.push(['tx successful', tx.successful === true]);
   }
 
+  if (evidence.contract) {
+    checks.push(['contract id present', /^C[A-Z2-7]{55}$/.test(evidence.contract.id || '')]);
+    for (const [name, hash] of [
+      ['deploy tx exists on Horizon testnet', evidence.contract.deployTxHash],
+      ['register tx exists on Horizon testnet', evidence.contract.registerTxHash],
+      ['consume tx exists on Horizon testnet', evidence.contract.consumeTxHash],
+    ]) {
+      const res = await fetch(`${HORIZON}/transactions/${hash}`);
+      let successful = false;
+      if (res.ok) successful = (await res.json()).successful === true;
+      checks.push([name, res.ok && successful]);
+    }
+    checks.push([
+      'injected recipient rejected by contract',
+      evidence.contract.injectedCheck.ok === false
+        && evidence.contract.injectedCheck.rule === 'RECIPIENT_CHANGED',
+    ]);
+    checks.push([
+      'agent API: legit data received, injected invoice held',
+      evidence.agentApi.legit.verdict === 'ALLOW'
+        && evidence.agentApi.legit.dataReceived === true
+        && evidence.agentApi.injected.verdict === 'HOLD'
+        && evidence.agentApi.injected.dataReceived === false
+        && evidence.agentApi.injected.paymentBuilt === false,
+    ]);
+  }
+
   if (evidence.replay) {
     checks.push([
       'replay rejected, no second tx',
@@ -63,7 +90,7 @@ async function verifyFile(file) {
 
 async function main() {
   const dir = path.join(__dirname, '..', 'evidence');
-  const files = ['testnet-proof.json', 'testnet-proof-v1.json']
+  const files = ['testnet-proof-v3.json', 'testnet-proof.json', 'testnet-proof-v1.json']
     .map((name) => path.join(dir, name))
     .filter((file) => fs.existsSync(file));
   if (!files.length) throw new Error('No evidence files found.');
