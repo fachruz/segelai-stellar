@@ -1,0 +1,106 @@
+{
+  "proofVersion": 2,
+  "signedMandate": true,
+  "network": "Stellar testnet",
+  "generatedAt": "2026-12-21T04:14:37.262Z",
+  "owner": "GDJFCIZIQQYTBPJPZ3BFTTA4NS3WJRQHLTNSOV4HVT5OVKBBTJLBUZEC",
+  "payer": "GC7Z2FQAZ5GJ2FK47RCWXWC4YJYLRLUPII7LWTBVT4UXKL37IMWMGW3H",
+  "supplier": "GAUGONW23USALTIZNMBKREI7DLVAD47Q3HIDKRHUIUPRZM7WRGBFGLBA",
+  "attacker": "GDRMWD543EW7ODRQNZOIWULBDG62YCZIRDFXHAA2G4WTTU2GFWAHAN3G",
+  "mandate": {
+    "id": "mandate-testnet-v2-001",
+    "owner": "GDJFCIZIQQYTBPJPZ3BFTTA4NS3WJRQHLTNSOV4HVT5OVKBBTJLBUZEC",
+    "agent": "agent-demo",
+    "recipient": "GAUGONW23USALTIZNMBKREI7DLVAD47Q3HIDKRHUIUPRZM7WRGBFGLBA",
+    "asset": {
+      "code": "XLM"
+    },
+    "maxAmount": "1.0000000",
+    "intentHash": "780afff2c42ff5afab2daa647212c66061402f7fba00083a16bb076e3f968eda",
+    "expiresAt": "2026-12-21T05:14:31.734Z",
+    "frozen": false,
+    "version": 1,
+    "signature": "4AZBW7fJJwrEzfN2tX8i9HbNS1TCwTZ8F0vgtaWA+HcCBDHdPsgPLcBm6UhqxPutnPzgnz+8norOY1Rlk3jwDw=="
+  },
+  "intentHash": "780afff2c42ff5afab2daa647212c66061402f7fba00083a16bb076e3f968eda",
+  "held": {
+    "verdict": "HOLD",
+    "rules": [
+      "RECIPIENT_CHANGED"
+    ],
+    "transactionBuilt": false
+  },
+  "allowed": {
+    "verdict": "ALLOW",
+    "amount": "1.0000000",
+    "asset": "XLM",
+    "txHash": "8f78dc03b282c4e471c6dbc213a78c1c84ac9f37801b1d09573c3be4e3f6d1a0",
+    "ledger": 6360564,
+    "explorer": "https://stellar.expert/explorer/testnet/tx/8f78dc03b282c4e471c6dbc213a78c1c84ac9f37801b1d09573c3be4e3f6d1a0"
+  },
+  "replay": {
+    "verdict": "BLOCK",
+    "rules": [
+      "REPLAY"
+    ],
+    "transactionBuilt": false
+  },
+  "auditChainValid": true,
+  "audit": [
+    {
+      "index": 0,
+      "at": "2026-12-21T04:14:31.834Z",
+      "mandateId": "mandate-testnet-v2-001",
+      "verdict": "HOLD",
+      "rules": [
+        "RECIPIENT_CHANGED"
+      ],
+      "recipient": "GDRMWD543EW7ODRQNZOIWULBDG62YCZIRDFXHAA2G4WTTU2GFWAHAN3G",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "780afff2c42ff5afab2daa647212c66061402f7fba00083a16bb076e3f968eda",
+      "txHash": null,
+      "owner": "GDJFCIZIQQYTBPJPZ3BFTTA4NS3WJRQHLTNSOV4HVT5OVKBBTJLBUZEC",
+      "mandateVersion": 1,
+      "signatureHash": "22018ccbc1acad8c324abf9f6fc1f1b98600f0d97a07e500412d6e92d491e838",
+      "previousHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "26aab4a9a4fac300ff22e50ade2ed24a61763352d08613c9deb25faebd6d9ae4"
+    },
+    {
+      "index": 1,
+      "at": "2026-12-21T04:14:37.243Z",
+      "mandateId": "mandate-testnet-v2-001",
+      "verdict": "ALLOW",
+      "rules": [],
+      "recipient": "GAUGONW23USALTIZNMBKREI7DLVAD47Q3HIDKRHUIUPRZM7WRGBFGLBA",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "780afff2c42ff5afab2daa647212c66061402f7fba00083a16bb076e3f968eda",
+      "txHash": "8f78dc03b282c4e471c6dbc213a78c1c84ac9f37801b1d09573c3be4e3f6d1a0",
+      "owner": "GDJFCIZIQQYTBPJPZ3BFTTA4NS3WJRQHLTNSOV4HVT5OVKBBTJLBUZEC",
+      "mandateVersion": 1,
+      "signatureHash": "22018ccbc1acad8c324abf9f6fc1f1b98600f0d97a07e500412d6e92d491e838",
+      "previousHash": "26aab4a9a4fac300ff22e50ade2ed24a61763352d08613c9deb25faebd6d9ae4",
+      "hash": "c92dff6018f1f66ecffcb517903495e9a6c732e2f59ec8bf0e0d14bcb19799e9"
+    },
+    {
+      "index": 2,
+      "at": "2026-12-21T04:14:37.262Z",
+      "mandateId": "mandate-testnet-v2-001",
+      "verdict": "BLOCK",
+      "rules": [
+        "REPLAY"
+      ],
+      "recipient": "GAUGONW23USALTIZNMBKREI7DLVAD47Q3HIDKRHUIUPRZM7WRGBFGLBA",
+      "amount": "1.0000000",
+      "asset": "XLM",
+      "intentHash": "780afff2c42ff5afab2daa647212c66061402f7fba00083a16bb076e3f968eda",
+      "txHash": null,
+      "owner": "GDJFCIZIQQYTBPJPZ3BFTTA4NS3WJRQHLTNSOV4HVT5OVKBBTJLBUZEC",
+      "mandateVersion": 1,
+      "signatureHash": "22018ccbc1acad8c324abf9f6fc1f1b98600f0d97a07e500412d6e92d491e838",
+      "previousHash": "c92dff6018f1f66ecffcb517903495e9a6c732e2f59ec8bf0e0d14bcb19799e9",
+      "hash": "b57cae93040cbd747f4398efb4353c51660347c24ceb702b559a0ddc3f4d164c"
+    }
+  ]
+}

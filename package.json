@@ -1,6 +1,6 @@
 {
   "name": "segelai-stellar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Recipient-change seal for autonomous agent payments on Stellar",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,9 @@
     "demo": "node src/demo.js",
     "test": "node --test",
     "testnet": "node scripts/testnet-proof.js",
-    "benchmark": "node scripts/benchmark.js"
+    "benchmark": "node scripts/benchmark.js",
+    "verify": "node scripts/verify-proof.js",
+    "approve": "node scripts/approve-hold.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0"

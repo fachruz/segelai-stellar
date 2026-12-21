@@ -1,3 +1,5 @@
 node_modules/
 .env
 *.log
+*.registry.json
+.segel-registry.json

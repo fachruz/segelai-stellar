@@ -38,9 +38,13 @@ const RULES = Object.freeze({
   INTENT_CHANGED: 'INTENT_CHANGED',
   MANDATE_EXPIRED: 'MANDATE_EXPIRED',
   INVALID_AMOUNT: 'INVALID_AMOUNT',
+  UNSIGNED_MANDATE: 'UNSIGNED_MANDATE',
+  INVALID_SIGNATURE: 'INVALID_SIGNATURE',
+  REPLAY: 'REPLAY',
+  MALFORMED_PAYMENT: 'MALFORMED_PAYMENT',
 });
 
-const BLOCK_RULES = new Set([RULES.FREEZE, RULES.UNKNOWN_MANDATE]);
+const BLOCK_RULES = new Set([RULES.FREEZE, RULES.UNKNOWN_MANDATE, RULES.UNSIGNED_MANDATE, RULES.INVALID_SIGNATURE, RULES.REPLAY, RULES.MALFORMED_PAYMENT]);
 
 function canonical(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -88,9 +92,13 @@ function parseAmountToStroops(amount) {
 }
 
 function evaluatePayment(mandate, payment, now = new Date()) {
-  if (!payment || typeof payment !== 'object') throw new TypeError('payment must be an object');
   const violations = [];
   const add = (rule, message) => violations.push({ rule, message });
+
+  if (!payment || typeof payment !== 'object' || Array.isArray(payment)) {
+    add(RULES.MALFORMED_PAYMENT, 'Payment request is missing or malformed.');
+    return finish(violations);
+  }
 
   if (!mandate || typeof mandate !== 'object' || mandate.id !== payment.mandateId) {
     add(RULES.UNKNOWN_MANDATE, 'No sealed mandate matches this payment.');

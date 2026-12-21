@@ -25,6 +25,9 @@ class AuditChain {
       asset: event.asset || null,
       intentHash: event.intentHash || null,
       txHash: event.txHash || null,
+      owner: event.owner || null,
+      mandateVersion: event.mandateVersion || null,
+      signatureHash: event.signatureHash || null,
       previousHash,
     };
     const record = { ...body, hash: sha256Hex(canonical(body)) };
