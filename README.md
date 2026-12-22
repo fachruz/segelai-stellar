@@ -1,5 +1,15 @@
 # SegelAI Stellar
 
+**The merchant was right. The invoice was wrong. SegelAI seals each invoice to the owner's signed intent, so on Stellar testnet the custody contract rejects any payment that does not match it.**
+
+**Try it:** [live demo](https://fachruz.github.io/segelai-stellar/) · **Proof:** [injected payment failed on-chain](https://stellar.expert/explorer/testnet/tx/20846bb08aa3e40f8d8c6157b26cac330cd862111c69cfa70b078e10b06d7fb8) · [sealed payment succeeded](https://stellar.expert/explorer/testnet/tx/abb0b35c325e26a9353312ebef88100d25139e6df3c59c3cb7197b56cb5c4084) · [owner withdrew the remainder](https://stellar.expert/explorer/testnet/tx/c65ac78404ab75b968a6e38ed70cc57444029402b6c617fd94382175ff51bd89)
+
+A small shop owner lets an AI agent pay her regular supplier: known merchant, under a spending cap. One day the agent receives an invoice from that exact merchant — right name, right address — but the invoice itself has been tampered with: wrong amount, wrong destination, inserted by someone else. The allowlist passes, because the merchant is known. The cap passes, because the amount is small. Her money leaves for a bill she never approved, and every safety rule she set said "safe." Nobody checked whether this was the right invoice.
+
+SegelAI Stellar seals each invoice to its owner's signed intent before an agent can pay it. The owner signs the seal; the agent cannot create or alter it. The seal binds recipient, amount, and purpose; deterministic rules — not a model — decide ALLOW or BLOCK, and custody sits in a Soroban contract that cannot release funds for an invoice that doesn't match its seal. On Stellar testnet, an injected-recipient transaction failed on-chain, the legitimate payment succeeded, and the owner withdrew the remainder: the contract ended empty, exactly as designed. 21/21 JS tests, 15/15 contract tests, 120/120 self-made benchmark cases, CI green.
+
+Honest limits: testnet only, no external users yet, no mainnet deployment. The seal stops post-approval tampering; it cannot stop an owner who mistakenly seals a bad invoice, and it protects only funds held in the custody contract. The shop owner above is illustrative, not a customer. What is real is the failure mode — right merchant, wrong invoice — and a seal that closes it.
+
 **Allowlist+cap still pays the right merchant for the wrong invoice. The seal does not.**
 
 SegelAI is a recipient+intent seal layer **above** allowlist/cap, not a replacement for them: the owner signs agent, recipient, asset, ceiling, expiry, and invoice intent hash; Soroban custody releases funds only to the recipient written in that mandate, once.
